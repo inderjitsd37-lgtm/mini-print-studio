@@ -262,6 +262,33 @@
   .pf-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 16px; }
   .pf-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
   #pfSignOut, #pfSignIn { margin-top: 4px; border-radius: 999px; }
+
+  /* v2 polish */
+  :root { --brand: #0F766E; }
+  .wl-logo { background: var(--brand); }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button { border-radius: 999px; min-height: 40px; padding: 6px 14px; font-size: 0.92rem; }
+  .fams button { min-width: 0; }
+  #famSeg button { font-size: 1rem; }
+  .two > div:has(#pStyleSeg) { grid-column: 1 / -1; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 104px; border-radius: 18px; padding: 12px 8px; text-align: center; font-weight: 650; }
+  .tile svg { width: 32px; height: 32px; }
+  button.glyph { width: 46px; padding: 0; font-size: 1.15rem; border-radius: 12px; }
+  #align button { width: 52px; padding: 0; display: grid; place-items: center; }
+  #align svg { width: 22px; height: 22px; }
+  .pr-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, var(--body), var(--body2)); color: var(--body-ink); }
+  .pr-card b { display: block; font-size: 1.05rem; }
+  .pr-card span:not(.pr-led) { color: var(--body-muted); font-size: 0.88rem; }
+  .pr-led { width: 16px; height: 16px; border-radius: 50%; flex: none; background: var(--led-off); box-shadow: 0 0 12px var(--led-off); }
+  .pr-led.on { background: var(--led-on); box-shadow: 0 0 14px var(--led-on); animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 4px var(--led-on); } }
+  @keyframes feedout { 0% { transform: translateY(-46px); } 55% { transform: translateY(5px); } 100% { transform: none; } }
+  .paper-wrap.feed { animation: feedout .95s cubic-bezier(.2,.8,.2,1); }
+  .swatches { display: flex; gap: 12px; }
+  .swatches button { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid transparent; box-shadow: 0 0 0 1px var(--line); }
+  .swatches button[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 3px var(--ink); background-clip: padding-box; }
+  @media (prefers-reduced-motion: reduce) { .pr-led.on, .paper-wrap.feed { animation: none; } }
 </style>
 
 <div id="splash" aria-hidden="true">
@@ -387,6 +414,15 @@
         <div class="row" style="margin-top:8px"><button id="gCidSave" type="button">Save karo</button></div>
         <p class="msg" id="gCidMsg"></p>
       </div>
+      <div>
+        <span class="lbl">Theme colour</span>
+        <div class="swatches" id="swatches">
+          <button type="button" data-theme="teal" aria-label="Teal" title="Teal" style="background:#0F766E"></button>
+          <button type="button" data-theme="ocean" aria-label="Ocean" title="Ocean" style="background:#1D4ED8"></button>
+          <button type="button" data-theme="sunset" aria-label="Sunset" title="Sunset" style="background:#C2410C"></button>
+          <button type="button" data-theme="berry" aria-label="Berry" title="Berry" style="background:#BE185D"></button>
+        </div>
+      </div>
       <div class="row">
         <button id="stClear" type="button">Clear print counts</button>
         <button id="stReset" type="button">Reset all settings</button>
@@ -443,17 +479,18 @@ Hello Cobeisi</textarea>
 
     <section class="panel text" id="photoPanel" hidden>
       <h2>Photo</h2>
-      <div class="row">
-        <button id="btnGallery" class="primary">Gallery se chuno</button>
-        <button id="btnCamera">Camera se kheencho</button>
+      <div class="tiles">
+        <button id="btnGallery" class="tile primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 3.500 3-2.500 4 4"/></svg><span>Gallery se chuno</span></button>
+        <button id="btnCamera" class="tile" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.500-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.500"/></svg><span>Camera se kheencho</span></button>
       </div>
       <input id="fileGallery" type="file" accept="image/*" hidden>
       <input id="fileCamera" type="file" accept="image/*" capture="environment" hidden>
       <p class="msg" id="photoMsg">Abhi koi photo nahi chuni.</p>
       <div class="two">
         <div>
-          <label for="pStyle">Style</label>
-          <select id="pStyle">
+          <span class="lbl">Style</span>
+          <div class="seg" id="pStyleSeg"></div>
+          <select id="pStyle" hidden>
             <option value="normal">Asli photo</option>
             <option value="sketch">Pencil sketch</option>
             <option value="cartoon">Cartoon</option>
@@ -513,8 +550,9 @@ Hello Cobeisi</textarea>
       <h2>Style</h2>
       <div class="two">
         <div>
-          <label for="family">Font</label>
-          <select id="family">
+          <span class="lbl">Font</span>
+          <div class="seg fams" id="famSeg"></div>
+          <select id="family" hidden>
             <option value="sans">Sans (saaf)</option>
             <option value="serif">Serif</option>
             <option value="mono">Mono</option>
@@ -524,16 +562,16 @@ Hello Cobeisi</textarea>
         <div>
           <span class="lbl">Alignment</span>
           <div class="row" id="align">
-            <button data-v="left" aria-pressed="true">Left</button>
-            <button data-v="center" aria-pressed="false">Beech</button>
-            <button data-v="right" aria-pressed="false">Right</button>
+            <button data-v="left" aria-pressed="true" title="Left" aria-label="Left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
+            <button data-v="center" aria-pressed="false" title="Beech" aria-label="Beech"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
+            <button data-v="right" aria-pressed="false" title="Right" aria-label="Right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
           </div>
         </div>
         <div>
           <span class="lbl">Text style</span>
           <div class="row">
-            <button id="bold" aria-pressed="true"><b>B</b> Mota</button>
-            <button id="italic" aria-pressed="false"><i>I</i> Tirchha</button>
+            <button id="bold" class="glyph" aria-pressed="true" title="Mota" aria-label="Mota"><b>B</b></button>
+            <button id="italic" class="glyph" aria-pressed="false" title="Tirchha" aria-label="Tirchha"><i>I</i></button>
           </div>
         </div>
         <div>
@@ -561,6 +599,10 @@ Hello Cobeisi</textarea>
 
     <section class="panel printer" id="printerPanel" hidden>
       <h2>Printer</h2>
+      <div class="pr-card">
+        <span class="pr-led" id="prLed" aria-hidden="true"></span>
+        <div><b id="prName">Printer juda nahi</b><span id="prState">Tap "Connect printer" to start</span></div>
+      </div>
       <div class="row">
         <button id="btnConn" class="primary">Printer jodo</button>
         <button id="btnDisc" disabled>Alag karo</button>
@@ -629,7 +671,7 @@ Hello Cobeisi</textarea>
 <script>
 /* language: English / Punjabi. Keys are the original source strings. */
 (function () {
-  var D = {"en": {"Bina sign in ke chalao": "Continue without signing in", "Google sign in set karna hai": "Set up Google sign in", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Create an \"OAuth client ID\" (Web application) in Google Cloud Console. Add this app's link under \"Authorized JavaScript origins\", then paste the Client ID here.", "Save karo": "Save", "Printer juda nahi": "Printer not connected", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "Print text and photos on 58 mm paper. Make the text as big as you like.", "Likhein": "Write", "Jo chhapna hai wo likhein": "Type what you want to print", "Font size (px). Kitna bhi bada likh sakte hain": "Font size (px). There is no upper limit", "Gallery se chuno": "Choose from gallery", "Camera se kheencho": "Take a photo", "Abhi koi photo nahi chuni.": "No photo selected yet.", "Asli photo": "Original photo", "Auto behtar": "Auto enhance", "Roshni + detail apne aap": "Brightness + detail automatically", "Saaf kinare:": "Sharp edges:", "Roshni:": "Brightness:", "Chhapai ka tareeka": "Print method", "Saaf dots (Atkinson)": "Clean dots (Atkinson)", "Seedha kala-safed": "Plain black & white", "Photo ghumao": "Rotate photo", "90° ghumao": "Rotate 90°", "Jaisa chhapega": "As it will print", "Print karo": "Print", "Pehle neeche se printer jodein.": "Connect the printer first (Printer tab).", "Image par dabakar rakhein, phir Save ya Share chunein.": "Press and hold the image, then choose Save or Share.", "Sans (saaf)": "Sans (clean)", "Haath ki likhai": "Handwriting", "Beech": "Center", "Mota": "Bold", "Tirchha": "Italic", "Text ki disha": "Text direction", "Seedha": "Normal", "90° (bahut bada text)": "90° (very large text)", "Kinara:": "Margin:", "Mota-patla (threshold):": "Thick / thin (threshold):", "Printer jodo": "Connect printer", "Dobara jodo": "Reconnect", "Alag karo": "Disconnect", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "Turn on Bluetooth, switch the printer on, then tap \"Connect printer\".", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "Bluetooth is not available in this browser. Preview and image still work; open in Chrome on Android to print.", "Chhapai ka kaalapan:": "Print darkness:", "Advanced (agar print galat ya ulta aaye)": "Advanced (if the print is wrong or mirrored)", "Auto (pehle MXW01, phir classic)": "Auto (MXW01 first, then classic)", "Ek baar mein bytes": "Bytes per write", "20 (sabse surakshit)": "20 (safest)", "Do packet ke beech ms": "Delay between packets (ms)", "Aakhir mein khaali paper (lines)": "Blank paper at the end (lines)", "Bit order ulta karo": "Reverse bit order", "Lines ka order ulta karo": "Reverse line order", "Classic: MXW010 header bhejo": "Classic: send MXW010 header", "Kya chhapna hai": "What to print", "Naam likhein": "Enter your name"}, "pa": {"Text": "ਲਿਖਤ", "Style": "ਸਟਾਈਲ", "Photo": "ਫੋਟੋ", "Printer": "ਪ੍ਰਿੰਟਰ", "Profile": "ਪ੍ਰੋਫਾਈਲ", "Hi!": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!", "Sign in with Google": "Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ", "Bina sign in ke chalao": "ਬਿਨਾਂ ਸਾਈਨ ਇਨ ਦੇ ਚਲਾਓ", "Google sign in set karna hai": "Google ਸਾਈਨ ਇਨ ਸੈੱਟ ਕਰੋ", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Google Cloud Console ਵਿੱਚ \"OAuth client ID\" (Web application) ਬਣਾਓ। \"Authorized JavaScript origins\" ਵਿੱਚ ਇਸ ਐਪ ਦਾ ਲਿੰਕ ਪਾਓ, ਫਿਰ Client ID ਇੱਥੇ ਪੇਸਟ ਕਰੋ।", "Save karo": "ਸੇਵ ਕਰੋ", "Printer juda nahi": "ਪ੍ਰਿੰਟਰ ਜੁੜਿਆ ਨਹੀਂ", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "ਲਿਖਤ ਤੇ ਫੋਟੋ 58 mm ਦੇ ਕਾਗਜ਼ ਉੱਤੇ ਛਾਪੋ। ਲਿਖਤ ਦਾ ਆਕਾਰ ਜਿੰਨਾ ਮਰਜ਼ੀ ਵੱਡਾ ਰੱਖੋ।", "Likhein": "ਲਿਖੋ", "Jo chhapna hai wo likhein": "ਜੋ ਛਾਪਣਾ ਹੈ ਉਹ ਲਿਖੋ", "Font size (px). Kitna bhi bada likh sakte hain": "ਫੌਂਟ ਸਾਈਜ਼ (px)। ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "Gallery se chuno": "ਗੈਲਰੀ ਵਿੱਚੋਂ ਚੁਣੋ", "Camera se kheencho": "ਕੈਮਰੇ ਨਾਲ ਫੋਟੋ ਖਿੱਚੋ", "Abhi koi photo nahi chuni.": "ਹਾਲੇ ਕੋਈ ਫੋਟੋ ਨਹੀਂ ਚੁਣੀ।", "Asli photo": "ਅਸਲੀ ਫੋਟੋ", "Pencil sketch": "ਪੈਨਸਿਲ ਸਕੈੱਚ", "Cartoon": "ਕਾਰਟੂਨ", "Auto behtar": "ਆਪਣੇ-ਆਪ ਸੁਧਾਰ", "Roshni + detail apne aap": "ਚਮਕ ਤੇ ਬਰੀਕੀ ਆਪਣੇ-ਆਪ", "Saaf kinare:": "ਤਿੱਖੇ ਕਿਨਾਰੇ:", "Roshni:": "ਚਮਕ:", "Contrast:": "ਕੰਟਰਾਸਟ:", "Chhapai ka tareeka": "ਛਪਾਈ ਦਾ ਤਰੀਕਾ", "Dots (Floyd-Steinberg)": "ਬਿੰਦੀਆਂ (Floyd-Steinberg)", "Saaf dots (Atkinson)": "ਸਾਫ਼ ਬਿੰਦੀਆਂ (Atkinson)", "Seedha kala-safed": "ਸਿੱਧਾ ਕਾਲਾ-ਚਿੱਟਾ", "Photo ghumao": "ਫੋਟੋ ਘੁਮਾਓ", "90° ghumao": "90° ਘੁਮਾਓ", "Jaisa chhapega": "ਜਿਵੇਂ ਛਪੇਗਾ", "Print karo": "ਛਾਪੋ", "Test print": "ਟੈਸਟ ਪ੍ਰਿੰਟ", "Image": "ਤਸਵੀਰ", "Pehle neeche se printer jodein.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ (ਪ੍ਰਿੰਟਰ ਟੈਬ)।", "Image par dabakar rakhein, phir Save ya Share chunein.": "ਤਸਵੀਰ ਉੱਤੇ ਦੱਬ ਕੇ ਰੱਖੋ, ਫਿਰ Save ਜਾਂ Share ਚੁਣੋ।", "Font": "ਫੌਂਟ", "Sans (saaf)": "Sans (ਸਾਫ਼)", "Haath ki likhai": "ਹੱਥ-ਲਿਖਤ", "Alignment": "ਇਕਸਾਰਤਾ", "Left": "ਖੱਬੇ", "Beech": "ਵਿਚਕਾਰ", "Right": "ਸੱਜੇ", "Text style": "ਲਿਖਤ ਦਾ ਸਟਾਈਲ", "Mota": "ਮੋਟਾ", "Tirchha": "ਟੇਢਾ", "Text ki disha": "ਲਿਖਤ ਦੀ ਦਿਸ਼ਾ", "Seedha": "ਸਿੱਧਾ", "90° (bahut bada text)": "90° (ਬਹੁਤ ਵੱਡੀ ਲਿਖਤ)", "Line gap:": "ਲਾਈਨ ਵਿੱਥ:", "Kinara:": "ਹਾਸ਼ੀਆ:", "Mota-patla (threshold):": "ਮੋਟਾ-ਪਤਲਾ (threshold):", "Printer jodo": "ਪ੍ਰਿੰਟਰ ਜੋੜੋ", "Dobara jodo": "ਮੁੜ ਜੋੜੋ", "Alag karo": "ਅਲੱਗ ਕਰੋ", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ, ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਰੱਖੋ, ਫਿਰ \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ।", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਹੈ। ਪ੍ਰੀਵਿਊ ਤੇ ਤਸਵੀਰ ਚੱਲਣਗੇ, ਛਾਪਣ ਲਈ Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Chhapai ka kaalapan:": "ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ:", "Advanced (agar print galat ya ulta aaye)": "Advanced (ਜੇ ਛਪਾਈ ਗਲਤ ਜਾਂ ਉਲਟੀ ਆਵੇ)", "Protocol": "ਪ੍ਰੋਟੋਕੋਲ", "Auto (pehle MXW01, phir classic)": "Auto (ਪਹਿਲਾਂ MXW01, ਫਿਰ classic)", "Ek baar mein bytes": "ਇੱਕ ਵਾਰ ਵਿੱਚ bytes", "20 (sabse surakshit)": "20 (ਸਭ ਤੋਂ ਸੁਰੱਖਿਅਤ)", "Do packet ke beech ms": "ਦੋ ਪੈਕੇਟਾਂ ਵਿਚਕਾਰ ms", "Aakhir mein khaali paper (lines)": "ਅਖੀਰ ਵਿੱਚ ਖਾਲੀ ਕਾਗਜ਼ (lines)", "Bit order ulta karo": "Bit order ਉਲਟਾ ਕਰੋ", "Lines ka order ulta karo": "Lines ਦਾ order ਉਲਟਾ ਕਰੋ", "Classic: MXW010 header bhejo": "Classic: MXW010 header ਭੇਜੋ", "Log": "ਲੌਗ", "Kya chhapna hai": "ਕੀ ਛਾਪਣਾ ਹੈ", "Font size slider": "ਫੌਂਟ ਸਾਈਜ਼ ਸਲਾਈਡਰ", "Print image": "ਛਪਾਈ ਦੀ ਤਸਵੀਰ", "Naam likhein": "ਆਪਣਾ ਨਾਮ ਲਿਖੋ", "My printer": "ਮੇਰਾ ਪ੍ਰਿੰਟਰ", "Language": "ਭਾਸ਼ਾ", "How to use": "ਵਰਤੋਂ ਦਾ ਤਰੀਕਾ", "Questions & answers": "ਸਵਾਲ ਤੇ ਜਵਾਬ", "Settings": "ਸੈਟਿੰਗਾਂ", "About this app": "ਇਸ ਐਪ ਬਾਰੇ", "Prints": "ਪ੍ਰਿੰਟ", "Printed length": "ਛਾਪੀ ਲੰਬਾਈ", "Sign out": "ਸਾਈਨ ਆਊਟ", "Guest": "ਮਹਿਮਾਨ", "Not signed in": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਕੀਤਾ", "Back": "ਪਿੱਛੇ", "Last print: {0}": "ਆਖ਼ਰੀ ਪ੍ਰਿੰਟ: {0}", "Never": "ਕਦੇ ਨਹੀਂ", "Choose language": "ਭਾਸ਼ਾ ਚੁਣੋ", "Turn on Bluetooth and switch on the printer.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਕਰੋ।", "Open the Printer tab, tap \"Connect printer\" and pick your printer from the list.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਖੋਲ੍ਹੋ, \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ ਅਤੇ ਸੂਚੀ ਵਿੱਚੋਂ ਆਪਣਾ ਪ੍ਰਿੰਟਰ ਚੁਣੋ।", "Type your text in the Text tab, or choose a photo in the Photo tab. Check the preview at the top.": "ਲਿਖਤ ਟੈਬ ਵਿੱਚ ਲਿਖੋ, ਜਾਂ ਫੋਟੋ ਟੈਬ ਵਿੱਚ ਫੋਟੋ ਚੁਣੋ। ਉੱਪਰ ਪ੍ਰੀਵਿਊ ਵੇਖੋ।", "Tap Print and wait for the paper to come out.": "ਛਾਪੋ ਦਬਾਓ ਅਤੇ ਕਾਗਜ਼ ਨਿਕਲਣ ਤੱਕ ਉਡੀਕ ਕਰੋ।", "The printer will not connect": "ਪ੍ਰਿੰਟਰ ਜੁੜ ਨਹੀਂ ਰਿਹਾ", "Check that the printer is on and not connected to another phone or app (such as Fun Print). Close that app and try again. Use Chrome on Android.": "ਵੇਖੋ ਕਿ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਜਾਂ ਐਪ (ਜਿਵੇਂ Fun Print) ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ। ਉਹ ਐਪ ਬੰਦ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ। Android ਵਿੱਚ Chrome ਵਰਤੋ।", "The print is mirrored or upside down": "ਛਪਾਈ ਉਲਟੀ ਜਾਂ ਪੁੱਠੀ ਆਈ", "Open Printer → Advanced and turn on \"Reverse bit order\" or \"Reverse line order\".": "ਪ੍ਰਿੰਟਰ → Advanced ਖੋਲ੍ਹ ਕੇ \"Bit order ਉਲਟਾ ਕਰੋ\" ਜਾਂ \"Lines ਦਾ order ਉਲਟਾ ਕਰੋ\" ਚਾਲੂ ਕਰੋ।", "The print is too light or too dark": "ਛਪਾਈ ਬਹੁਤ ਹਲਕੀ ਜਾਂ ਬਹੁਤ ਗੂੜ੍ਹੀ ਹੈ", "Change \"Print darkness\" in the Printer tab. For text you can also change \"Thick / thin\" in the Style tab.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਵਿੱਚ \"ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ\" ਬਦਲੋ। ਲਿਖਤ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ \"ਮੋਟਾ-ਪਤਲਾ\" ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।", "Is there a limit on text size?": "ਕੀ ਲਿਖਤ ਦੇ ਆਕਾਰ ਦੀ ਕੋਈ ਹੱਦ ਹੈ?", "No upper limit. For very large letters use the 90° direction in the Style tab. The paper itself is always 48 mm wide.": "ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ। ਬਹੁਤ ਵੱਡੇ ਅੱਖਰਾਂ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ 90° ਦਿਸ਼ਾ ਵਰਤੋ। ਕਾਗਜ਼ ਹਮੇਸ਼ਾ 48 mm ਚੌੜਾ ਹੀ ਹੁੰਦਾ ਹੈ।", "Does the app need internet?": "ਕੀ ਐਪ ਨੂੰ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ?", "Only the first time you open it, and for Google sign in. After that printing works offline.": "ਸਿਰਫ਼ ਪਹਿਲੀ ਵਾਰ ਖੋਲ੍ਹਣ ਲਈ ਅਤੇ Google ਸਾਈਨ ਇਨ ਲਈ। ਇਸ ਤੋਂ ਬਾਅਦ ਛਪਾਈ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦੀ ਹੈ।", "Where is my data kept?": "ਮੇਰਾ ਡਾਟਾ ਕਿੱਥੇ ਰਹਿੰਦਾ ਹੈ?", "Only on this phone. Nothing is uploaded to a server.": "ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ। ਕੁਝ ਵੀ ਸਰਵਰ ਉੱਤੇ ਨਹੀਂ ਜਾਂਦਾ।", "Your name (stays on this phone only)": "ਤੁਹਾਡਾ ਨਾਮ (ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹੇਗਾ)", "Google Client ID": "Google Client ID", "Saved.": "ਸੇਵ ਹੋ ਗਿਆ।", "Clear print counts": "ਪ੍ਰਿੰਟ ਗਿਣਤੀ ਸਾਫ਼ ਕਰੋ", "Reset all settings": "ਸਾਰੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੋ", "Clear the print counts?": "ਪ੍ਰਿੰਟ ਦੀ ਗਿਣਤੀ ਸਾਫ਼ ਕਰ ਦੇਈਏ?", "Reset text, size and style settings? Your sign in and print counts are kept.": "ਲਿਖਤ, ਆਕਾਰ ਤੇ ਸਟਾਈਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੀਏ? ਸਾਈਨ ਇਨ ਤੇ ਗਿਣਤੀ ਬਣੀ ਰਹੇਗੀ।", "App": "ਐਪ", "Version": "ਵਰਜਨ", "Paper": "ਕਾਗਜ਼", "58 mm (48 mm printable, 384 dots)": "58 mm (48 mm ਛਪਾਈ, 384 dots)", "Mini Bluetooth thermal printer (MXW01 and classic)": "ਮਿੰਨੀ ਬਲੂਟੁੱਥ ਥਰਮਲ ਪ੍ਰਿੰਟਰ (MXW01 ਅਤੇ classic)", "No upper limit on size": "ਆਕਾਰ ਦੀ ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "From gallery or camera, printed as dots": "ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ, ਬਿੰਦੀਆਂ ਵਿੱਚ", "Your text, photos and settings stay on this phone. Google sign in only shows your name and photo; nothing is saved on a server.": "ਤੁਹਾਡੀ ਲਿਖਤ, ਫੋਟੋ ਤੇ ਸੈਟਿੰਗਾਂ ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹਿੰਦੀਆਂ ਹਨ। Google ਸਾਈਨ ਇਨ ਸਿਰਫ਼ ਨਾਮ ਤੇ ਫੋਟੋ ਦਿਖਾਉਣ ਲਈ ਹੈ, ਸਰਵਰ ਉੱਤੇ ਕੁਝ ਸੇਵ ਨਹੀਂ ਹੁੰਦਾ।", "Connected: {0}": "ਜੁੜਿਆ: {0}", "printer": "ਪ੍ਰਿੰਟਰ", "Connecting…": "ਜੋੜ ਰਹੇ ਹਾਂ…", "Connected: {0}. Now tap \"Print\".": "ਜੁੜਿਆ: {0}। ਹੁਣ \"ਛਾਪੋ\" ਦਬਾਓ।", "Printer is ready.": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਹੈ।", "No printer was chosen.": "ਕੋਈ ਪ੍ਰਿੰਟਰ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ।", "Bluetooth is blocked here. Open the app from your home screen or in Chrome to print.": "ਇੱਥੇ ਬਲੂਟੁੱਥ ਬੰਦ ਹੈ। ਛਾਪਣ ਲਈ ਐਪ ਨੂੰ ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਜਾਂ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Bluetooth does not work in this browser. Open it in Chrome on Android.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਚੱਲਦਾ। Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "This printer has no AE30 service. Check the service list in the log.": "ਇਸ ਪ੍ਰਿੰਟਰ ਵਿੱਚ AE30 ਸਰਵਿਸ ਨਹੀਂ ਮਿਲੀ। ਲੌਗ ਵਿੱਚ ਸਰਵਿਸਾਂ ਦੀ ਸੂਚੀ ਵੇਖੋ।", "Printer not ready: {0}": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਨਹੀਂ: {0}", "Out of paper": "ਕਾਗਜ਼ ਖ਼ਤਮ", "Printer is hot": "ਪ੍ਰਿੰਟਰ ਗਰਮ ਹੈ", "Low battery": "ਬੈਟਰੀ ਘੱਟ", "Error {0}": "ਗਲਤੀ {0}", "The printer refused to print (A9 reply {0}). Try changing the mode byte under Advanced.": "ਪ੍ਰਿੰਟਰ ਨੇ ਛਪਾਈ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ (A9 ਜਵਾਬ {0})। Advanced ਵਿੱਚ mode byte ਬਦਲ ਕੇ ਵੇਖੋ।", "Print failed: {0}": "ਛਪਾਈ ਨਹੀਂ ਹੋਈ: {0}", "Connect the printer first.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ।", "Starting print…": "ਛਪਾਈ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ…", "Data sent, waiting for the print…": "ਡਾਟਾ ਭੇਜ ਦਿੱਤਾ, ਛਪਣ ਦੀ ਉਡੀਕ…", "Done. Take the paper out.": "ਹੋ ਗਿਆ। ਕਾਗਜ਼ ਕੱਢ ਲਓ।", "The text is too long. Only the first {0} lines will print.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ। ਸਿਰਫ਼ ਪਹਿਲੀਆਂ {0} ਲਾਈਨਾਂ ਛਪਣਗੀਆਂ।", "The text was wider than the paper, so it was scaled down to {0}% to fit.": "ਲਿਖਤ ਕਾਗਜ਼ ਦੀ ਚੌੜਾਈ ਤੋਂ ਵੱਡੀ ਸੀ, ਇਸ ਲਈ {0}% ਛੋਟੀ ਕਰਕੇ ਫਿੱਟ ਕੀਤੀ।", "The text is too long; the end will be cut off.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "First choose a photo from the gallery or camera.": "ਪਹਿਲਾਂ ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ ਫੋਟੋ ਚੁਣੋ।", "The photo is very long; the end will be cut off.": "ਫੋਟੋ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "Loading photo…": "ਫੋਟੋ ਲੋਡ ਹੋ ਰਹੀ ਹੈ…", "Photo loaded: {0} x {1}. Check the preview and adjust brightness or contrast.": "ਫੋਟੋ ਮਿਲ ਗਈ: {0} x {1}। ਪ੍ਰੀਵਿਊ ਵੇਖ ਕੇ ਚਮਕ ਜਾਂ ਕੰਟਰਾਸਟ ਠੀਕ ਕਰੋ।", "Could not open the photo. Try another one.": "ਫੋਟੋ ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕੀ। ਕੋਈ ਹੋਰ ਫੋਟੋ ਅਜ਼ਮਾਓ।", "{0} x {1} dots  |  about {2} mm long  |  48 mm wide": "{0} x {1} dots  |  ਲਗਭਗ {2} mm ਲੰਬਾ  |  48 mm ਚੌੜਾ", "Google sign in needs internet.": "Google ਸਾਈਨ ਇਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।", "Opening Google…": "Google ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…", "Use the Google button above to sign in.": "ਸਾਈਨ ਇਨ ਲਈ ਉੱਪਰ ਵਾਲਾ Google ਬਟਨ ਵਰਤੋ।", "Could not start Google sign in. Check the Client ID.": "Google ਸਾਈਨ ਇਨ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। Client ID ਚੈੱਕ ਕਰੋ।", "Could not reach Google. Check your internet.": "Google ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇੰਟਰਨੈੱਟ ਚੈੱਕ ਕਰੋ।", "Sign in failed. Please try again.": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।", "This does not look like a Client ID. It should end with .apps.googleusercontent.com": "ਇਹ Client ID ਵਰਗਾ ਨਹੀਂ ਲੱਗਦਾ। ਅਖੀਰ ਵਿੱਚ .apps.googleusercontent.com ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।", "Menu": "ਮੀਨੂ"}};
+  var D = {"en": {"Bina sign in ke chalao": "Continue without signing in", "Google sign in set karna hai": "Set up Google sign in", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Create an \"OAuth client ID\" (Web application) in Google Cloud Console. Add this app's link under \"Authorized JavaScript origins\", then paste the Client ID here.", "Save karo": "Save", "Printer juda nahi": "Printer not connected", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "Print text and photos on 58 mm paper. Make the text as big as you like.", "Likhein": "Write", "Jo chhapna hai wo likhein": "Type what you want to print", "Font size (px). Kitna bhi bada likh sakte hain": "Font size (px). There is no upper limit", "Gallery se chuno": "Choose from gallery", "Camera se kheencho": "Take a photo", "Abhi koi photo nahi chuni.": "No photo selected yet.", "Asli photo": "Original photo", "Auto behtar": "Auto enhance", "Roshni + detail apne aap": "Brightness + detail automatically", "Saaf kinare:": "Sharp edges:", "Roshni:": "Brightness:", "Chhapai ka tareeka": "Print method", "Saaf dots (Atkinson)": "Clean dots (Atkinson)", "Seedha kala-safed": "Plain black & white", "Photo ghumao": "Rotate photo", "90° ghumao": "Rotate 90°", "Jaisa chhapega": "As it will print", "Print karo": "Print", "Pehle neeche se printer jodein.": "Connect the printer first (Printer tab).", "Image par dabakar rakhein, phir Save ya Share chunein.": "Press and hold the image, then choose Save or Share.", "Sans (saaf)": "Sans (clean)", "Haath ki likhai": "Handwriting", "Beech": "Center", "Mota": "Bold", "Tirchha": "Italic", "Text ki disha": "Text direction", "Seedha": "Normal", "90° (bahut bada text)": "90° (very large text)", "Kinara:": "Margin:", "Mota-patla (threshold):": "Thick / thin (threshold):", "Printer jodo": "Connect printer", "Dobara jodo": "Reconnect", "Alag karo": "Disconnect", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "Turn on Bluetooth, switch the printer on, then tap \"Connect printer\".", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "Bluetooth is not available in this browser. Preview and image still work; open in Chrome on Android to print.", "Chhapai ka kaalapan:": "Print darkness:", "Advanced (agar print galat ya ulta aaye)": "Advanced (if the print is wrong or mirrored)", "Auto (pehle MXW01, phir classic)": "Auto (MXW01 first, then classic)", "Ek baar mein bytes": "Bytes per write", "20 (sabse surakshit)": "20 (safest)", "Do packet ke beech ms": "Delay between packets (ms)", "Aakhir mein khaali paper (lines)": "Blank paper at the end (lines)", "Bit order ulta karo": "Reverse bit order", "Lines ka order ulta karo": "Reverse line order", "Classic: MXW010 header bhejo": "Classic: send MXW010 header", "Kya chhapna hai": "What to print", "Naam likhein": "Enter your name"}, "pa": {"Text": "ਲਿਖਤ", "Style": "ਸਟਾਈਲ", "Photo": "ਫੋਟੋ", "Printer": "ਪ੍ਰਿੰਟਰ", "Profile": "ਪ੍ਰੋਫਾਈਲ", "Hi!": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!", "Sign in with Google": "Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ", "Bina sign in ke chalao": "ਬਿਨਾਂ ਸਾਈਨ ਇਨ ਦੇ ਚਲਾਓ", "Google sign in set karna hai": "Google ਸਾਈਨ ਇਨ ਸੈੱਟ ਕਰੋ", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Google Cloud Console ਵਿੱਚ \"OAuth client ID\" (Web application) ਬਣਾਓ। \"Authorized JavaScript origins\" ਵਿੱਚ ਇਸ ਐਪ ਦਾ ਲਿੰਕ ਪਾਓ, ਫਿਰ Client ID ਇੱਥੇ ਪੇਸਟ ਕਰੋ।", "Save karo": "ਸੇਵ ਕਰੋ", "Printer juda nahi": "ਪ੍ਰਿੰਟਰ ਜੁੜਿਆ ਨਹੀਂ", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "ਲਿਖਤ ਤੇ ਫੋਟੋ 58 mm ਦੇ ਕਾਗਜ਼ ਉੱਤੇ ਛਾਪੋ। ਲਿਖਤ ਦਾ ਆਕਾਰ ਜਿੰਨਾ ਮਰਜ਼ੀ ਵੱਡਾ ਰੱਖੋ।", "Likhein": "ਲਿਖੋ", "Jo chhapna hai wo likhein": "ਜੋ ਛਾਪਣਾ ਹੈ ਉਹ ਲਿਖੋ", "Font size (px). Kitna bhi bada likh sakte hain": "ਫੌਂਟ ਸਾਈਜ਼ (px)। ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "Gallery se chuno": "ਗੈਲਰੀ ਵਿੱਚੋਂ ਚੁਣੋ", "Camera se kheencho": "ਕੈਮਰੇ ਨਾਲ ਫੋਟੋ ਖਿੱਚੋ", "Abhi koi photo nahi chuni.": "ਹਾਲੇ ਕੋਈ ਫੋਟੋ ਨਹੀਂ ਚੁਣੀ।", "Asli photo": "ਅਸਲੀ ਫੋਟੋ", "Pencil sketch": "ਪੈਨਸਿਲ ਸਕੈੱਚ", "Cartoon": "ਕਾਰਟੂਨ", "Auto behtar": "ਆਪਣੇ-ਆਪ ਸੁਧਾਰ", "Roshni + detail apne aap": "ਚਮਕ ਤੇ ਬਰੀਕੀ ਆਪਣੇ-ਆਪ", "Saaf kinare:": "ਤਿੱਖੇ ਕਿਨਾਰੇ:", "Roshni:": "ਚਮਕ:", "Contrast:": "ਕੰਟਰਾਸਟ:", "Chhapai ka tareeka": "ਛਪਾਈ ਦਾ ਤਰੀਕਾ", "Dots (Floyd-Steinberg)": "ਬਿੰਦੀਆਂ (Floyd-Steinberg)", "Saaf dots (Atkinson)": "ਸਾਫ਼ ਬਿੰਦੀਆਂ (Atkinson)", "Seedha kala-safed": "ਸਿੱਧਾ ਕਾਲਾ-ਚਿੱਟਾ", "Photo ghumao": "ਫੋਟੋ ਘੁਮਾਓ", "90° ghumao": "90° ਘੁਮਾਓ", "Jaisa chhapega": "ਜਿਵੇਂ ਛਪੇਗਾ", "Print karo": "ਛਾਪੋ", "Test print": "ਟੈਸਟ ਪ੍ਰਿੰਟ", "Image": "ਤਸਵੀਰ", "Pehle neeche se printer jodein.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ (ਪ੍ਰਿੰਟਰ ਟੈਬ)।", "Image par dabakar rakhein, phir Save ya Share chunein.": "ਤਸਵੀਰ ਉੱਤੇ ਦੱਬ ਕੇ ਰੱਖੋ, ਫਿਰ Save ਜਾਂ Share ਚੁਣੋ।", "Font": "ਫੌਂਟ", "Sans (saaf)": "Sans (ਸਾਫ਼)", "Haath ki likhai": "ਹੱਥ-ਲਿਖਤ", "Alignment": "ਇਕਸਾਰਤਾ", "Left": "ਖੱਬੇ", "Beech": "ਵਿਚਕਾਰ", "Right": "ਸੱਜੇ", "Text style": "ਲਿਖਤ ਦਾ ਸਟਾਈਲ", "Mota": "ਮੋਟਾ", "Tirchha": "ਟੇਢਾ", "Text ki disha": "ਲਿਖਤ ਦੀ ਦਿਸ਼ਾ", "Seedha": "ਸਿੱਧਾ", "90° (bahut bada text)": "90° (ਬਹੁਤ ਵੱਡੀ ਲਿਖਤ)", "Line gap:": "ਲਾਈਨ ਵਿੱਥ:", "Kinara:": "ਹਾਸ਼ੀਆ:", "Mota-patla (threshold):": "ਮੋਟਾ-ਪਤਲਾ (threshold):", "Printer jodo": "ਪ੍ਰਿੰਟਰ ਜੋੜੋ", "Dobara jodo": "ਮੁੜ ਜੋੜੋ", "Alag karo": "ਅਲੱਗ ਕਰੋ", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ, ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਰੱਖੋ, ਫਿਰ \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ।", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਹੈ। ਪ੍ਰੀਵਿਊ ਤੇ ਤਸਵੀਰ ਚੱਲਣਗੇ, ਛਾਪਣ ਲਈ Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Chhapai ka kaalapan:": "ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ:", "Advanced (agar print galat ya ulta aaye)": "Advanced (ਜੇ ਛਪਾਈ ਗਲਤ ਜਾਂ ਉਲਟੀ ਆਵੇ)", "Protocol": "ਪ੍ਰੋਟੋਕੋਲ", "Auto (pehle MXW01, phir classic)": "Auto (ਪਹਿਲਾਂ MXW01, ਫਿਰ classic)", "Ek baar mein bytes": "ਇੱਕ ਵਾਰ ਵਿੱਚ bytes", "20 (sabse surakshit)": "20 (ਸਭ ਤੋਂ ਸੁਰੱਖਿਅਤ)", "Do packet ke beech ms": "ਦੋ ਪੈਕੇਟਾਂ ਵਿਚਕਾਰ ms", "Aakhir mein khaali paper (lines)": "ਅਖੀਰ ਵਿੱਚ ਖਾਲੀ ਕਾਗਜ਼ (lines)", "Bit order ulta karo": "Bit order ਉਲਟਾ ਕਰੋ", "Lines ka order ulta karo": "Lines ਦਾ order ਉਲਟਾ ਕਰੋ", "Classic: MXW010 header bhejo": "Classic: MXW010 header ਭੇਜੋ", "Log": "ਲੌਗ", "Kya chhapna hai": "ਕੀ ਛਾਪਣਾ ਹੈ", "Font size slider": "ਫੌਂਟ ਸਾਈਜ਼ ਸਲਾਈਡਰ", "Print image": "ਛਪਾਈ ਦੀ ਤਸਵੀਰ", "Naam likhein": "ਆਪਣਾ ਨਾਮ ਲਿਖੋ", "My printer": "ਮੇਰਾ ਪ੍ਰਿੰਟਰ", "Language": "ਭਾਸ਼ਾ", "How to use": "ਵਰਤੋਂ ਦਾ ਤਰੀਕਾ", "Questions & answers": "ਸਵਾਲ ਤੇ ਜਵਾਬ", "Settings": "ਸੈਟਿੰਗਾਂ", "About this app": "ਇਸ ਐਪ ਬਾਰੇ", "Prints": "ਪ੍ਰਿੰਟ", "Printed length": "ਛਾਪੀ ਲੰਬਾਈ", "Sign out": "ਸਾਈਨ ਆਊਟ", "Guest": "ਮਹਿਮਾਨ", "Not signed in": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਕੀਤਾ", "Back": "ਪਿੱਛੇ", "Last print: {0}": "ਆਖ਼ਰੀ ਪ੍ਰਿੰਟ: {0}", "Never": "ਕਦੇ ਨਹੀਂ", "Choose language": "ਭਾਸ਼ਾ ਚੁਣੋ", "Turn on Bluetooth and switch on the printer.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਕਰੋ।", "Open the Printer tab, tap \"Connect printer\" and pick your printer from the list.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਖੋਲ੍ਹੋ, \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ ਅਤੇ ਸੂਚੀ ਵਿੱਚੋਂ ਆਪਣਾ ਪ੍ਰਿੰਟਰ ਚੁਣੋ।", "Type your text in the Text tab, or choose a photo in the Photo tab. Check the preview at the top.": "ਲਿਖਤ ਟੈਬ ਵਿੱਚ ਲਿਖੋ, ਜਾਂ ਫੋਟੋ ਟੈਬ ਵਿੱਚ ਫੋਟੋ ਚੁਣੋ। ਉੱਪਰ ਪ੍ਰੀਵਿਊ ਵੇਖੋ।", "Tap Print and wait for the paper to come out.": "ਛਾਪੋ ਦਬਾਓ ਅਤੇ ਕਾਗਜ਼ ਨਿਕਲਣ ਤੱਕ ਉਡੀਕ ਕਰੋ।", "The printer will not connect": "ਪ੍ਰਿੰਟਰ ਜੁੜ ਨਹੀਂ ਰਿਹਾ", "Check that the printer is on and not connected to another phone or app (such as Fun Print). Close that app and try again. Use Chrome on Android.": "ਵੇਖੋ ਕਿ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਜਾਂ ਐਪ (ਜਿਵੇਂ Fun Print) ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ। ਉਹ ਐਪ ਬੰਦ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ। Android ਵਿੱਚ Chrome ਵਰਤੋ।", "The print is mirrored or upside down": "ਛਪਾਈ ਉਲਟੀ ਜਾਂ ਪੁੱਠੀ ਆਈ", "Open Printer → Advanced and turn on \"Reverse bit order\" or \"Reverse line order\".": "ਪ੍ਰਿੰਟਰ → Advanced ਖੋਲ੍ਹ ਕੇ \"Bit order ਉਲਟਾ ਕਰੋ\" ਜਾਂ \"Lines ਦਾ order ਉਲਟਾ ਕਰੋ\" ਚਾਲੂ ਕਰੋ।", "The print is too light or too dark": "ਛਪਾਈ ਬਹੁਤ ਹਲਕੀ ਜਾਂ ਬਹੁਤ ਗੂੜ੍ਹੀ ਹੈ", "Change \"Print darkness\" in the Printer tab. For text you can also change \"Thick / thin\" in the Style tab.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਵਿੱਚ \"ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ\" ਬਦਲੋ। ਲਿਖਤ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ \"ਮੋਟਾ-ਪਤਲਾ\" ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।", "Is there a limit on text size?": "ਕੀ ਲਿਖਤ ਦੇ ਆਕਾਰ ਦੀ ਕੋਈ ਹੱਦ ਹੈ?", "No upper limit. For very large letters use the 90° direction in the Style tab. The paper itself is always 48 mm wide.": "ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ। ਬਹੁਤ ਵੱਡੇ ਅੱਖਰਾਂ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ 90° ਦਿਸ਼ਾ ਵਰਤੋ। ਕਾਗਜ਼ ਹਮੇਸ਼ਾ 48 mm ਚੌੜਾ ਹੀ ਹੁੰਦਾ ਹੈ।", "Does the app need internet?": "ਕੀ ਐਪ ਨੂੰ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ?", "Only the first time you open it, and for Google sign in. After that printing works offline.": "ਸਿਰਫ਼ ਪਹਿਲੀ ਵਾਰ ਖੋਲ੍ਹਣ ਲਈ ਅਤੇ Google ਸਾਈਨ ਇਨ ਲਈ। ਇਸ ਤੋਂ ਬਾਅਦ ਛਪਾਈ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦੀ ਹੈ।", "Where is my data kept?": "ਮੇਰਾ ਡਾਟਾ ਕਿੱਥੇ ਰਹਿੰਦਾ ਹੈ?", "Only on this phone. Nothing is uploaded to a server.": "ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ। ਕੁਝ ਵੀ ਸਰਵਰ ਉੱਤੇ ਨਹੀਂ ਜਾਂਦਾ।", "Your name (stays on this phone only)": "ਤੁਹਾਡਾ ਨਾਮ (ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹੇਗਾ)", "Google Client ID": "Google Client ID", "Saved.": "ਸੇਵ ਹੋ ਗਿਆ।", "Clear print counts": "ਪ੍ਰਿੰਟ ਗਿਣਤੀ ਸਾਫ਼ ਕਰੋ", "Reset all settings": "ਸਾਰੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੋ", "Clear the print counts?": "ਪ੍ਰਿੰਟ ਦੀ ਗਿਣਤੀ ਸਾਫ਼ ਕਰ ਦੇਈਏ?", "Reset text, size and style settings? Your sign in and print counts are kept.": "ਲਿਖਤ, ਆਕਾਰ ਤੇ ਸਟਾਈਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੀਏ? ਸਾਈਨ ਇਨ ਤੇ ਗਿਣਤੀ ਬਣੀ ਰਹੇਗੀ।", "App": "ਐਪ", "Version": "ਵਰਜਨ", "Paper": "ਕਾਗਜ਼", "58 mm (48 mm printable, 384 dots)": "58 mm (48 mm ਛਪਾਈ, 384 dots)", "Mini Bluetooth thermal printer (MXW01 and classic)": "ਮਿੰਨੀ ਬਲੂਟੁੱਥ ਥਰਮਲ ਪ੍ਰਿੰਟਰ (MXW01 ਅਤੇ classic)", "No upper limit on size": "ਆਕਾਰ ਦੀ ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "From gallery or camera, printed as dots": "ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ, ਬਿੰਦੀਆਂ ਵਿੱਚ", "Your text, photos and settings stay on this phone. Google sign in only shows your name and photo; nothing is saved on a server.": "ਤੁਹਾਡੀ ਲਿਖਤ, ਫੋਟੋ ਤੇ ਸੈਟਿੰਗਾਂ ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹਿੰਦੀਆਂ ਹਨ। Google ਸਾਈਨ ਇਨ ਸਿਰਫ਼ ਨਾਮ ਤੇ ਫੋਟੋ ਦਿਖਾਉਣ ਲਈ ਹੈ, ਸਰਵਰ ਉੱਤੇ ਕੁਝ ਸੇਵ ਨਹੀਂ ਹੁੰਦਾ।", "Connected: {0}": "ਜੁੜਿਆ: {0}", "printer": "ਪ੍ਰਿੰਟਰ", "Connecting…": "ਜੋੜ ਰਹੇ ਹਾਂ…", "Connected: {0}. Now tap \"Print\".": "ਜੁੜਿਆ: {0}। ਹੁਣ \"ਛਾਪੋ\" ਦਬਾਓ।", "Printer is ready.": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਹੈ।", "No printer was chosen.": "ਕੋਈ ਪ੍ਰਿੰਟਰ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ।", "Bluetooth is blocked here. Open the app from your home screen or in Chrome to print.": "ਇੱਥੇ ਬਲੂਟੁੱਥ ਬੰਦ ਹੈ। ਛਾਪਣ ਲਈ ਐਪ ਨੂੰ ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਜਾਂ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Bluetooth does not work in this browser. Open it in Chrome on Android.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਚੱਲਦਾ। Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "This printer has no AE30 service. Check the service list in the log.": "ਇਸ ਪ੍ਰਿੰਟਰ ਵਿੱਚ AE30 ਸਰਵਿਸ ਨਹੀਂ ਮਿਲੀ। ਲੌਗ ਵਿੱਚ ਸਰਵਿਸਾਂ ਦੀ ਸੂਚੀ ਵੇਖੋ।", "Printer not ready: {0}": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਨਹੀਂ: {0}", "Out of paper": "ਕਾਗਜ਼ ਖ਼ਤਮ", "Printer is hot": "ਪ੍ਰਿੰਟਰ ਗਰਮ ਹੈ", "Low battery": "ਬੈਟਰੀ ਘੱਟ", "Error {0}": "ਗਲਤੀ {0}", "The printer refused to print (A9 reply {0}). Try changing the mode byte under Advanced.": "ਪ੍ਰਿੰਟਰ ਨੇ ਛਪਾਈ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ (A9 ਜਵਾਬ {0})। Advanced ਵਿੱਚ mode byte ਬਦਲ ਕੇ ਵੇਖੋ।", "Print failed: {0}": "ਛਪਾਈ ਨਹੀਂ ਹੋਈ: {0}", "Connect the printer first.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ।", "Starting print…": "ਛਪਾਈ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ…", "Data sent, waiting for the print…": "ਡਾਟਾ ਭੇਜ ਦਿੱਤਾ, ਛਪਣ ਦੀ ਉਡੀਕ…", "Done. Take the paper out.": "ਹੋ ਗਿਆ। ਕਾਗਜ਼ ਕੱਢ ਲਓ।", "The text is too long. Only the first {0} lines will print.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ। ਸਿਰਫ਼ ਪਹਿਲੀਆਂ {0} ਲਾਈਨਾਂ ਛਪਣਗੀਆਂ।", "The text was wider than the paper, so it was scaled down to {0}% to fit.": "ਲਿਖਤ ਕਾਗਜ਼ ਦੀ ਚੌੜਾਈ ਤੋਂ ਵੱਡੀ ਸੀ, ਇਸ ਲਈ {0}% ਛੋਟੀ ਕਰਕੇ ਫਿੱਟ ਕੀਤੀ।", "The text is too long; the end will be cut off.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "First choose a photo from the gallery or camera.": "ਪਹਿਲਾਂ ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ ਫੋਟੋ ਚੁਣੋ।", "The photo is very long; the end will be cut off.": "ਫੋਟੋ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "Loading photo…": "ਫੋਟੋ ਲੋਡ ਹੋ ਰਹੀ ਹੈ…", "Photo loaded: {0} x {1}. Check the preview and adjust brightness or contrast.": "ਫੋਟੋ ਮਿਲ ਗਈ: {0} x {1}। ਪ੍ਰੀਵਿਊ ਵੇਖ ਕੇ ਚਮਕ ਜਾਂ ਕੰਟਰਾਸਟ ਠੀਕ ਕਰੋ।", "Could not open the photo. Try another one.": "ਫੋਟੋ ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕੀ। ਕੋਈ ਹੋਰ ਫੋਟੋ ਅਜ਼ਮਾਓ।", "{0} x {1} dots  |  about {2} mm long  |  48 mm wide": "{0} x {1} dots  |  ਲਗਭਗ {2} mm ਲੰਬਾ  |  48 mm ਚੌੜਾ", "Google sign in needs internet.": "Google ਸਾਈਨ ਇਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।", "Opening Google…": "Google ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…", "Use the Google button above to sign in.": "ਸਾਈਨ ਇਨ ਲਈ ਉੱਪਰ ਵਾਲਾ Google ਬਟਨ ਵਰਤੋ।", "Could not start Google sign in. Check the Client ID.": "Google ਸਾਈਨ ਇਨ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। Client ID ਚੈੱਕ ਕਰੋ।", "Could not reach Google. Check your internet.": "Google ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇੰਟਰਨੈੱਟ ਚੈੱਕ ਕਰੋ।", "Sign in failed. Please try again.": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।", "This does not look like a Client ID. It should end with .apps.googleusercontent.com": "ਇਹ Client ID ਵਰਗਾ ਨਹੀਂ ਲੱਗਦਾ। ਅਖੀਰ ਵਿੱਚ .apps.googleusercontent.com ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।", "Menu": "ਮੀਨੂ","Ready to print":"ਛਾਪਣ ਲਈ ਤਿਆਰ","Tap \"Connect printer\" to start":"ਸ਼ੁਰੂ ਕਰਨ ਲਈ \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ","Theme colour":"ਥੀਮ ਦਾ ਰੰਗ","Teal":"ਟੀਲ","Ocean":"ਸਮੁੰਦਰੀ","Sunset":"ਸੂਰਜੀ","Berry":"ਬੇਰੀ"}};
   var lang = 'en'; try { lang = localStorage.getItem('mps_lang') || 'en'; } catch (e) {}
   if (lang !== 'en' && lang !== 'pa') lang = 'en';
   var dyn = [];
@@ -958,6 +1000,8 @@ Hello Cobeisi</textarea>
   function setConnected(on, name) {
     var p = $('pill'); if (on) setT(p, 'Connected: {0}', [name || T('printer')]); else setT(p, 'Printer juda nahi'); p.className = 'pill' + (on ? ' on' : '');
     $('btnDisc').disabled = !on; setT($('btnConn'), on ? 'Dobara jodo' : 'Printer jodo');
+    if (on) { setT($('prName'), 'Connected: {0}', [name || T('printer')]); setT($('prState'), 'Ready to print'); } else { setT($('prName'), 'Printer juda nahi'); setT($('prState'), 'Tap "Connect printer" to start'); }
+    $('prLed').className = 'pr-led' + (on ? ' on' : '');
   }
   function parseFrame(u8) {
     if (u8.length < 6 || u8[0] !== 0x22 || u8[1] !== 0x21) return null;
@@ -1072,6 +1116,10 @@ Hello Cobeisi</textarea>
     await writeChunked(chCmd, concat(frames), +o.chunk, +o.delay, progress);
   }
 
+  function feedPaper() {
+    var w = document.querySelector('.paper-wrap'); if (!w) return;
+    w.classList.remove('feed'); void w.offsetWidth; w.classList.add('feed'); setTimeout(function () { w.classList.remove('feed'); }, 1100);
+  }
   function recordPrint(rows) {
     try {
       var st = JSON.parse(localStorage.getItem('mps_stats')) || {};
@@ -1099,7 +1147,7 @@ Hello Cobeisi</textarea>
         } else proto = 'classic';
       }
       if (proto === 'mxw01') await printMXW01(bits.bytes, bits.rows, state); else await printClassic(bits.bytes, bits.rows, state);
-      progress(1); setStatus('Done. Take the paper out.'); if (!isTest) recordPrint(bits.rows);
+      progress(1); setStatus('Done. Take the paper out.'); feedPaper(); if (!isTest) recordPrint(bits.rows);
     } catch (e) {
       logLine('ERR ' + e.message); setStatus('Print failed: {0}', true, [e.message]);
     } finally { printing = false; setButtons(); }
@@ -1160,6 +1208,26 @@ Hello Cobeisi</textarea>
     b.addEventListener('click', function () { state[k] = !state[k]; b.setAttribute('aria-pressed', String(state[k])); scheduleRender(); });
   });
 
+  /* segmented controls that drive a hidden <select> */
+  function segFor(selId, hostId, sample) {
+    var sel = $(selId), host = $(hostId);
+    function build() {
+      host.textContent = '';
+      Array.prototype.forEach.call(sel.options, function (o) {
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.v = o.value; b.textContent = o.textContent;
+        if (sample) b.style.fontFamily = sample(o.value);
+        b.setAttribute('aria-pressed', String(sel.value === o.value));
+        b.addEventListener('click', function () {
+          sel.value = o.value; sel.dispatchEvent(new Event('change'));
+          Array.prototype.forEach.call(host.children, function (c) { c.setAttribute('aria-pressed', String(c === b)); });
+        });
+        host.appendChild(b);
+      });
+    }
+    build(); window.addEventListener('mps-lang', build);
+  }
+  segFor('family', 'famSeg', function (v) { return FAMILIES[v] || FAMILIES.sans; });
+  segFor('pStyle', 'pStyleSeg');
   bindPlain('proto', 'proto'); bindPlain('chunk', 'chunk'); bindPlain('delay', 'delay'); bindPlain('mode', 'mode');
   bindPlain('feed', 'feed', true); bindPlain('speed', 'speed', true);
   bindPlain('flipBits', 'flipBits'); bindPlain('revRows', 'revRows'); bindPlain('d0', 'd0');
@@ -1326,6 +1394,25 @@ Hello Cobeisi</textarea>
   $('stReset').addEventListener('click', function () { if (confirm(T('Reset text, size and style settings? Your sign in and print counts are kept.'))) { set('mini-print-studio-v1', null); location.reload(); } });
   window.__mpsAuth = { onCred: onCred, open: openProfile };
   if (get('mps_welcomed') || user) { chip(); } else { showWelcome(); }
+  /* theme colours */
+  var THEMES = {
+    teal:   { l: ['#0F766E', '#14302E', '#0C201F', '#FFFFFF', '#0F766E'], d: ['#35D1B8', '#1B4A45', '#10302D', '#04201B', '#0F766E'] },
+    ocean:  { l: ['#1D4ED8', '#14233F', '#0B1426', '#FFFFFF', '#1D4ED8'], d: ['#7AA2FF', '#1E3A6B', '#12254A', '#06122B', '#1D4ED8'] },
+    sunset: { l: ['#C2410C', '#3A1D12', '#231008', '#FFFFFF', '#C2410C'], d: ['#FF9A5C', '#5A2E1C', '#3A1D10', '#2B1204', '#C2410C'] },
+    berry:  { l: ['#BE185D', '#3B1329', '#240A19', '#FFFFFF', '#BE185D'], d: ['#FF8FBF', '#5C1F42', '#3D132B', '#2E0A1C', '#BE185D'] }
+  };
+  function applyTheme(name) {
+    if (!THEMES[name]) name = 'teal';
+    var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches, p = THEMES[name][dark ? 'd' : 'l'], st = document.documentElement.style;
+    st.setProperty('--accent', p[0]); st.setProperty('--body', p[1]); st.setProperty('--body2', p[2]); st.setProperty('--accent-ink', p[3]); st.setProperty('--brand', p[4]);
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', p[1]);
+    Array.prototype.forEach.call(document.querySelectorAll('#swatches button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme') === name)); });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#swatches button'), function (b) {
+    b.addEventListener('click', function () { set('mps_theme', b.getAttribute('data-theme')); applyTheme(b.getAttribute('data-theme')); });
+  });
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { applyTheme(get('mps_theme') || 'teal'); }); } catch (e) {}
+  applyTheme(get('mps_theme') || 'teal');
   applyLang();
 })();
 </script>
