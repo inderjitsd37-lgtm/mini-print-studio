@@ -1,0 +1,1335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14302e"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+</head><body>
+<title>Mini Print Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Concept: a pocket printer on a desk. The dark body holds status + mode, the preview is the paper coming out of its slot. */
+  :root {
+    --bg: #E3E8E6;
+    --card: #F8FAF9;
+    --ink: #12201F;
+    --muted: #55655F;
+    --line: #CBD5D1;
+    --field: #FFFFFF;
+    --accent: #0F766E;
+    --accent-ink: #FFFFFF;
+    --danger: #B3261E;
+    --desk: #CFD8D4;
+    --paper: #FFFFFF;
+    --body: #14302E;
+    --body2: #0C201F;
+    --body-ink: #E8F4F1;
+    --body-muted: #8FB0AA;
+    --led-on: #35E8A0;
+    --led-off: #FFB547;
+    --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Gurmukhi", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0B1514; --card: #122120; --ink: #E6F0ED; --muted: #8FA7A1; --line: #24403D; --field: #0B1817;
+      --accent: #35D1B8; --accent-ink: #04201B; --danger: #FF8A80; --desk: #0F1D1C; --body: #1B4A45; --body2: #10302D;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B1514; --card: #122120; --ink: #E6F0ED; --muted: #8FA7A1; --line: #24403D; --field: #0B1817;
+    --accent: #35D1B8; --accent-ink: #04201B; --danger: #FF8A80; --desk: #0F1D1C; --body: #1B4A45; --body2: #10302D;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45;
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+    padding-top: max(14px, env(safe-area-inset-top, 0px));
+    padding-bottom: 40px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 14px; }
+
+  /* printer body */
+  header.top {
+    position: relative; display: grid; gap: 12px; padding: 16px 16px 26px; color: var(--body-ink);
+    background: linear-gradient(180deg, var(--body) 0%, var(--body2) 100%);
+    border-radius: 22px 22px 14px 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 10px 24px rgba(8,25,23,.25);
+  }
+  header.top::after { /* paper slot */
+    content: ""; position: absolute; left: 14px; right: 14px; bottom: 9px; height: 6px; border-radius: 3px;
+    background: #040b0a; box-shadow: 0 1px 0 rgba(255,255,255,.1);
+  }
+  .top-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  h1 { font-size: 1.55rem; margin: 0; font-weight: 800; letter-spacing: -0.025em; text-wrap: balance; }
+  .sub { margin: 0; color: var(--body-muted); font-size: 0.9rem; max-width: 52ch; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; padding: 5px 12px 5px 10px; border-radius: 999px;
+    background: rgba(0,0,0,.28); color: var(--body-ink);
+  }
+  .pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--led-off); box-shadow: 0 0 8px var(--led-off); }
+  .pill.on::before { background: var(--led-on); box-shadow: 0 0 10px var(--led-on); }
+
+  #modeBar { display: inline-flex; gap: 0; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.3); justify-self: start; }
+  #modeBar button {
+    border: 0; background: transparent; color: var(--body-muted); border-radius: 9px; padding: 8px 22px; min-height: 40px; font-weight: 650;
+  }
+  #modeBar button:hover { color: var(--body-ink); }
+  #modeBar button[aria-pressed="true"] { background: var(--body-ink); color: var(--body2); }
+
+  .grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "active"; }
+  @media (min-width: 860px) {
+    .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "active preview"; align-items: start; }
+  }
+  .text, .style, .printer { grid-area: active; } .preview { grid-area: preview; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+  h2 { font-size: 1.02rem; color: var(--ink); margin: 0; font-weight: 750; letter-spacing: -0.01em; }
+  label, .lbl { font-size: 0.88rem; color: var(--muted); display: block; margin-bottom: 5px; }
+  textarea, input[type="number"], input[type="text"], select {
+    width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  textarea { min-height: 112px; resize: vertical; font-size: 1.05rem; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .row > * { min-width: 0; }
+  .size-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 12px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  button {
+    font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; cursor: pointer; min-height: 42px;
+    transition: background-color .12s, border-color .12s, transform .08s;
+  }
+  button:hover { border-color: var(--muted); }
+  button:active { transform: translateY(1px); }
+  button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #modeBar button:focus-visible { outline-color: var(--body-ink); }
+  .chip { padding: 4px 11px; min-height: 32px; font-size: 0.85rem; border-radius: 999px; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .check { display: flex; gap: 8px; align-items: center; color: var(--ink); font-size: 0.92rem; margin: 0; }
+  .check input, #pEnh { width: 18px; height: 18px; accent-color: var(--accent); }
+  #align { display: flex; flex-wrap: nowrap; gap: 0; }
+  #align button { padding-inline: 10px; }
+  #align button { border-radius: 0; margin-left: -1px; }
+  #align button:first-child { border-radius: 10px 0 0 10px; margin-left: 0; }
+  #align button:last-child { border-radius: 0 10px 10px 0; }
+
+  /* preview = paper coming out of the slot (no card around it) */
+  .panel.preview { background: transparent; border: 0; padding: 0; gap: 10px; }
+  .preview > h2 { padding-left: 4px; }
+  .slot { height: 10px; margin: 0 auto -16px; width: min(100%, 420px); border-radius: 5px; background: #061211; position: relative; z-index: 1; box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .desk { background: var(--desk); border-radius: 16px; padding: 18px 14px 20px; display: flex; justify-content: center; max-height: 64vh; overflow: auto; }
+  .paper-wrap { width: min(100%, 384px); background: var(--paper); filter: drop-shadow(0 6px 10px rgba(6,24,22,.28)); position: relative; }
+  .paper-wrap::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 14px; background: linear-gradient(180deg, rgba(0,0,0,.22), transparent); pointer-events: none; z-index: 1; }
+  .paper-wrap canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .paper-wrap::after {
+    content: ""; display: block; height: 10px; margin-bottom: -9px;
+    background: linear-gradient(-45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px,
+                linear-gradient(45deg, transparent 7px, var(--paper) 0) 0 0 / 14px 10px;
+    transform: translateY(0);
+  }
+  .meta { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin: 0; padding-left: 4px; }
+  .preview .row { padding: 0; }
+  #btnPrint { flex: 2 1 160px; min-height: 54px; font-size: 1.12rem; border-radius: 14px; }
+  #btnTest, #btnImg { flex: 1 1 90px; min-height: 54px; border-radius: 14px; }
+  .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .1s linear; }
+  .msg { margin: 0; font-size: 0.9rem; }
+  .preview .msg { padding-left: 4px; }
+  .msg.err { color: var(--danger); }
+  details { border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+  details[open] > summary { margin-bottom: 10px; }
+  .log { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px; height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  #saveBox img { max-width: 100%; border: 1px solid var(--line); background: #fff; }
+  @media (prefers-reduced-motion: reduce) { .progress > i, button { transition: none; } }
+
+  /* opening screen: paper prints out of the slot */
+  #splash { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; align-content: center; gap: 0;
+    background: radial-gradient(120% 80% at 50% 30%, #1d4b46 0%, #14302E 55%, #0a1b1a 100%); transition: opacity .5s ease; }
+  #splash.out { opacity: 0; pointer-events: none; }
+  .sp-printer { width: min(76vw, 300px); }
+  .sp-body { position: relative; height: 70px; border-radius: 20px 20px 12px 12px; background: linear-gradient(180deg, #123532, #0a1f1e); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 14px 30px rgba(0,0,0,.35); }
+  .sp-body i { position: absolute; top: 14px; right: 18px; width: 10px; height: 10px; border-radius: 50%; background: #FFB547; box-shadow: 0 0 10px #FFB547; animation: spled 2.2s steps(1) both; }
+  .sp-body::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 11px; height: 7px; border-radius: 4px; background: #030a09; }
+  .sp-paper { position: relative; width: 84%; margin: -4px auto 0; padding: 22px 16px 30px; background: #fff; color: #12201F; text-align: center;
+    filter: drop-shadow(0 8px 12px rgba(0,0,0,.35)); clip-path: inset(0 0 100% 0); animation: spprint 1.5s steps(26, end) .45s forwards; }
+  .sp-paper::after { content: ""; position: absolute; left: 0; right: 0; bottom: -9px; height: 10px;
+    background: linear-gradient(-45deg, transparent 7px, #fff 0) 0 0 / 14px 10px, linear-gradient(45deg, transparent 7px, #fff 0) 0 0 / 14px 10px; }
+  .sp-greet { font-size: 1.7rem; font-weight: 800; line-height: 1.3; }
+  .sp-name { margin-top: 10px; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; }
+  .sp-meta { margin-top: 8px; font-family: var(--font-mono); font-size: 0.72rem; color: #55655F; border-top: 1.5px dashed #9fb0aa; padding-top: 8px; }
+  @keyframes spprint { to { clip-path: inset(0 0 -14px 0); } }
+  @keyframes spled { 0%, 18% { background: #FFB547; box-shadow: 0 0 10px #FFB547; } 19%, 100% { background: #35E8A0; box-shadow: 0 0 12px #35E8A0; } }
+  @media (prefers-reduced-motion: reduce) { .sp-paper { animation: none; clip-path: none; } .sp-body i { animation: none; background: #35E8A0; } #splash { transition: none; } }
+
+  /* welcome / sign-in */
+  #welcome { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: grid; grid-template-rows: 1fr auto; justify-items: center; overflow: auto;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
+  .wl-main { align-self: center; display: grid; justify-items: center; gap: 14px; width: min(100%, 340px); padding-block: 24px; }
+  .wl-logo { width: 84px; height: 84px; border-radius: 22px; background: #0F766E; display: grid; place-items: center; box-shadow: 0 10px 22px rgba(15,118,110,.3); }
+  .wl-hi { margin: 14px 0 18px; font-size: 2.3rem; font-weight: 700; letter-spacing: -0.02em; }
+  .wl-btn { width: 100%; min-height: 56px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font-size: 1.1rem; font-weight: 500;
+    display: flex; align-items: center; gap: 14px; padding: 0 20px; justify-content: center; position: relative; }
+  .wl-btn svg, .wl-btn .ic { position: absolute; left: 20px; width: 24px; height: 24px; }
+  .wl-btn .ic { border-radius: 50%; background: var(--line); display: grid; place-items: center; }
+  #gHost { display: grid; justify-items: center; width: 100%; min-height: 0; }
+  .wl-setup { width: 100%; display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 0.88rem; }
+  .wl-setup p { margin: 0; color: var(--muted); }
+  .wl-setup input { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .wl-foot { color: var(--muted); font-size: 0.85rem; text-align: center; }
+  #userChip { cursor: pointer; border: 0; min-height: 0; padding: 4px 12px 4px 4px; }
+  #userChip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+  #userChip::before { display: none; }
+
+  /* app shell: compact bar, live preview stays on top, floating dock switches the controls */
+  body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  header.top { padding: 12px 14px 20px; gap: 0; border-radius: 18px 18px 12px 12px; }
+  header.top::after { bottom: 7px; }
+  .sub, #modeBar { display: none; }
+  h1 { font-size: 1.25rem; }
+  .panel.preview { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 8px 0 6px; box-shadow: 0 10px 12px -10px var(--bg); }
+  .preview > h2 { display: none; }
+  .desk { max-height: 24vh; padding: 12px 12px 14px; }
+  .meta { font-size: 0.72rem; }
+  #btnPrint, #btnTest, #btnImg { min-height: 46px; white-space: nowrap; padding-inline: 6px; font-size: 0.9rem; min-width: 0; }
+  #btnPrint { flex: 2 1 0; font-size: 1.05rem; } #btnTest, #btnImg { flex: 1 1 0; }
+  @media (min-width: 860px) { .panel.preview { top: 14px; padding: 0; box-shadow: none; background: transparent; } .desk { max-height: 62vh; } }
+  #dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 30;
+    width: min(92vw, 460px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; border-radius: 24px;
+    background: linear-gradient(180deg, var(--body), var(--body2)); box-shadow: 0 12px 28px rgba(5,20,18,.4), inset 0 1px 0 rgba(255,255,255,.12); }
+  #dock button { border: 0; background: transparent; color: var(--body-muted); border-radius: 18px; min-height: 56px; padding: 6px 2px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 0.76rem; font-weight: 600; }
+  #dock button svg { width: 22px; height: 22px; }
+  #dock button:hover { color: var(--body-ink); border: 0; }
+  #dock button[aria-pressed="true"] { background: var(--body-ink); color: var(--body2); }
+  #dock button:focus-visible { outline-color: var(--body-ink); }
+
+  /* profile + about */
+  .profile { grid-area: active; }
+  .pf-head { display: flex; align-items: center; gap: 14px; }
+  .pf-av { width: 64px; height: 64px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 1.6rem; font-weight: 800; overflow: hidden; flex: none; }
+  .pf-av img { width: 100%; height: 100%; object-fit: cover; }
+  .pf-name { font-size: 1.2rem; font-weight: 750; letter-spacing: -0.01em; margin: 0; overflow-wrap: anywhere; }
+  .pf-sub { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+  .pf-list { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 8px 16px; margin: 0; }
+  .pf-list dt { color: var(--muted); font-size: 0.9rem; }
+  .pf-list dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+  .pf-sec { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+  .pf-sec h3 { margin: 0; font-size: 0.98rem; font-weight: 750; }
+  .pf-sec p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  #dock button { font-size: 0.72rem; }
+
+  /* language chips (welcome) */
+  .wl-lang { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+  .wl-lang button { border: 0; background: transparent; border-radius: 999px; min-height: 34px; padding: 4px 14px; font-size: 0.9rem; }
+  .wl-lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  /* profile screen */
+  #profilePage { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow: auto; }
+  .pg-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: max(10px, env(safe-area-inset-top)) 12px 12px; color: var(--body-ink); background: linear-gradient(180deg, var(--body), var(--body2)); }
+  .pg-top h2 { color: var(--body-ink); font-size: 1.15rem; }
+  #pfBack { border: 0; background: rgba(0,0,0,.28); color: var(--body-ink); width: 42px; min-height: 42px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  #pfBack:focus-visible { outline-color: var(--body-ink); }
+  .pg-body { max-width: 560px; margin: 0 auto; padding: 0 14px max(24px, env(safe-area-inset-bottom)); display: grid; gap: 14px; }
+  .pf-hero { display: grid; justify-items: center; gap: 6px; padding: 22px 0 6px; text-align: center; }
+  .pf-hero .pf-av { width: 92px; height: 92px; font-size: 2.2rem; box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--accent); }
+  .pf-hero .pf-name { font-size: 1.4rem; margin-top: 8px; }
+  .pf-stats { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 12px; }
+  .pf-stats > div { display: grid; gap: 2px; padding: 4px 8px; }
+  .pf-stats > div + div { border-left: 1px solid var(--line); }
+  .pf-stats b { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.02em; }
+  .pf-stats span { color: var(--muted); font-size: 0.88rem; }
+  .pf-menu { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .pf-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 8px 14px; text-align: left; font-size: 1.02rem; }
+  .pf-row:last-child { border-bottom: 0; }
+  .pf-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .pf-ico svg { width: 21px; height: 21px; }
+  .pf-lbl { flex: 1; min-width: 0; }
+  .pf-val { color: var(--muted); font-size: 0.9rem; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-chev { width: 18px; height: 18px; color: var(--muted); flex: none; }
+  .pf-tick { visibility: hidden; color: var(--accent); font-weight: 800; }
+  .pf-opt[aria-pressed="true"] { background: transparent; color: var(--ink); }
+  .pf-opt[aria-pressed="true"] .pf-tick { visibility: visible; }
+  .pf-steps { margin: 0; padding: 16px 16px 16px 38px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; display: grid; gap: 14px; }
+  .pf-faq details { border-top: 0; padding: 0; border-bottom: 1px solid var(--line); }
+  .pf-faq details:last-child { border-bottom: 0; }
+  .pf-faq summary { padding: 16px 14px; color: var(--ink); font-weight: 650; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  .pf-faq summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 1.3rem; line-height: 1; }
+  .pf-faq details[open] summary::after { content: "–"; }
+  .pf-faq details[open] > summary { margin-bottom: 0; }
+  .pf-faq p { margin: 0; padding: 0 14px 16px; color: var(--muted); }
+  .pf-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 16px; }
+  .pf-note { margin: 0; color: var(--muted); font-size: 0.9rem; }
+  #pfSignOut, #pfSignIn { margin-top: 4px; border-radius: 999px; }
+</style>
+
+<div id="splash" aria-hidden="true">
+  <div class="sp-printer">
+    <div class="sp-body"><i></i></div>
+    <div class="sp-paper">
+      <div class="sp-greet">ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ</div>
+      <div class="sp-name">Mini Print Studio</div>
+      <div class="sp-meta">58 mm &middot; 384 dots</div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('splash'), done = false;
+  function hide() { if (done) return; done = true; el.classList.add('out'); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(hide, reduce ? 900 : 2500);
+  el.addEventListener('click', hide);
+})();
+</script>
+
+<nav id="dock" aria-label="Menu">
+  <button type="button" data-tab="text" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 9.5 5 15 18M6.2 13.5h6.6M17 18v-8M17 10c1.2-1 3-1 4 0"/></svg>Text</button>
+  <button type="button" data-tab="style" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Style</button>
+  <button type="button" data-tab="photo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>Photo</button>
+  <button type="button" data-tab="printer" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg>Printer</button>
+</nav>
+<div id="welcome" hidden>
+  <div class="wl-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="pa" aria-pressed="false">ਪੰਜਾਬੀ</button></div>
+  <div class="wl-main">
+    <div class="wl-logo" aria-hidden="true">
+      <svg width="52" height="52" viewBox="0 0 100 100"><rect x="24" y="40" width="52" height="26" rx="6" fill="#fff"/><rect x="32" y="26" width="36" height="16" fill="#CCFBF1"/><rect x="34" y="56" width="32" height="22" fill="#fff" stroke="#0F766E" stroke-width="1.5"/><rect x="38" y="62" width="24" height="2" fill="#0F766E"/><rect x="38" y="67" width="24" height="2" fill="#0F766E"/><rect x="38" y="72" width="24" height="2" fill="#0F766E"/><circle cx="69" cy="49" r="3" fill="#0F766E"/></svg>
+    </div>
+    <h2 class="wl-hi" id="wlHi">Hi!</h2>
+    <button class="wl-btn" id="btnGoogle" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      <span>Sign in with Google</span>
+    </button>
+    <div id="gHost"></div>
+    <button class="wl-btn" id="btnGuest" type="button">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" style="position:static"><circle cx="12" cy="9" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg></span>
+      <span>Bina sign in ke chalao</span>
+    </button>
+    <div class="wl-setup" id="gSetup" hidden>
+      <p><b>Google sign in set karna hai</b></p>
+      <p>Google Cloud Console mein "OAuth client ID" (Web application) banayein. "Authorized JavaScript origins" mein is app ka link daalein, phir Client ID yahan chipkayein.</p>
+      <input id="gCid" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="1234-abcd.apps.googleusercontent.com">
+      <button class="primary" id="gSave" type="button">Save karo</button>
+    </div>
+    <p class="msg" id="wlMsg" role="status" hidden></p>
+  </div>
+  <p class="wl-foot">Mini Print Studio v1.0</p>
+</div>
+
+<div id="profilePage" hidden>
+  <div class="pg-top">
+    <button id="pfBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+    <h2 id="pfTitle">Profile</h2>
+  </div>
+
+  <div class="pg-body">
+  <div id="pfHome">
+    <div class="pf-hero">
+      <div class="pf-av" id="pfAv" aria-hidden="true">?</div>
+      <p class="pf-name" id="pfName">Guest</p>
+      <p class="pf-sub" id="pfSub">Not signed in</p>
+      <button id="pfSignIn" class="primary" type="button">Sign in with Google</button>
+      <button id="pfSignOut" type="button" hidden>Sign out</button>
+      <div class="pf-stats">
+        <div><b id="stPrints">0</b><span>Prints</span></div>
+        <div><b id="stLen">0 mm</b><span>Printed length</span></div>
+      </div>
+      <p class="pf-sub" id="pfLastLine"></p>
+    </div>
+    <div class="pf-menu">
+      <button type="button" class="pf-row" data-go="printer"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg></span><span class="pf-lbl">My printer</span><span class="pf-val" id="pfPrinterVal">-</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="pf-row" data-go="lang"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.500 5.700 12 3z"/></svg></span><span class="pf-lbl">Language</span><span class="pf-val" id="pfLangVal">English</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="pf-row" data-go="how"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span><span class="pf-lbl">How to use</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="pf-row" data-go="faq"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h.01"/></svg></span><span class="pf-lbl">Questions &amp; answers</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="pf-row" data-go="set"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="pf-lbl">Settings</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      <button type="button" class="pf-row" data-go="about"><span class="pf-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500h.01"/></svg></span><span class="pf-lbl">About this app</span><svg class="pf-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <p class="wl-foot">Mini Print Studio v1.0</p>
+  </div>
+
+  <div id="pfLang" hidden>
+    <div class="pf-menu">
+      <button type="button" class="pf-row pf-opt" data-lang="en" aria-pressed="true"><span class="pf-lbl">English</span><span class="pf-tick">✓</span></button>
+      <button type="button" class="pf-row pf-opt" data-lang="pa" aria-pressed="false"><span class="pf-lbl">ਪੰਜਾਬੀ</span><span class="pf-tick">✓</span></button>
+    </div>
+  </div>
+
+  <div id="pfHow" hidden>
+    <ol class="pf-steps">
+      <li>Turn on Bluetooth and switch on the printer.</li>
+      <li>Open the Printer tab, tap "Connect printer" and pick your printer from the list.</li>
+      <li>Type your text in the Text tab, or choose a photo in the Photo tab. Check the preview at the top.</li>
+      <li>Tap Print and wait for the paper to come out.</li>
+    </ol>
+  </div>
+
+  <div id="pfFaq" hidden>
+    <div class="pf-menu pf-faq">
+      <details><summary>The printer will not connect</summary><p>Check that the printer is on and not connected to another phone or app (such as Fun Print). Close that app and try again. Use Chrome on Android.</p></details>
+      <details><summary>The print is mirrored or upside down</summary><p>Open Printer → Advanced and turn on "Reverse bit order" or "Reverse line order".</p></details>
+      <details><summary>The print is too light or too dark</summary><p>Change "Print darkness" in the Printer tab. For text you can also change "Thick / thin" in the Style tab.</p></details>
+      <details><summary>Is there a limit on text size?</summary><p>No upper limit. For very large letters use the 90° direction in the Style tab. The paper itself is always 48 mm wide.</p></details>
+      <details><summary>Does the app need internet?</summary><p>Only the first time you open it, and for Google sign in. After that printing works offline.</p></details>
+      <details><summary>Where is my data kept?</summary><p>Only on this phone. Nothing is uploaded to a server.</p></details>
+    </div>
+  </div>
+
+  <div id="pfSet" hidden>
+    <div class="pf-card">
+      <div id="pfGuestName">
+        <label for="pfNameIn">Your name (stays on this phone only)</label>
+        <input id="pfNameIn" type="text" maxlength="40" autocomplete="off" placeholder="Naam likhein">
+      </div>
+      <div>
+        <label for="gCid2">Google Client ID</label>
+        <input id="gCid2" type="text" autocomplete="off" spellcheck="false" placeholder="1234-abcd.apps.googleusercontent.com">
+        <div class="row" style="margin-top:8px"><button id="gCidSave" type="button">Save karo</button></div>
+        <p class="msg" id="gCidMsg"></p>
+      </div>
+      <div class="row">
+        <button id="stClear" type="button">Clear print counts</button>
+        <button id="stReset" type="button">Reset all settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pfAbout" hidden>
+    <div class="pf-card">
+      <dl class="pf-list">
+        <dt>App</dt><dd>Mini Print Studio</dd>
+        <dt>Version</dt><dd>1.0</dd>
+        <dt>Paper</dt><dd>58 mm (48 mm printable, 384 dots)</dd>
+        <dt>Printer</dt><dd>Mini Bluetooth thermal printer (MXW01 and classic)</dd>
+        <dt>Text</dt><dd>No upper limit on size</dd>
+        <dt>Photo</dt><dd>From gallery or camera, printed as dots</dd>
+      </dl>
+      <p class="pf-note">Your text, photos and settings stay on this phone. Google sign in only shows your name and photo; nothing is saved on a server.</p>
+    </div>
+  </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <h1>Mini Print Studio</h1>
+      <span class="row" style="gap:8px"><button id="userChip" class="pill" type="button" hidden></button><span id="pill" class="pill">Printer juda nahi</span></span>
+    </div>
+    <p class="sub">58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.</p>
+    <div id="modeBar" role="group" aria-label="Kya chhapna hai">
+      <button id="modeText" aria-pressed="true">Text</button>
+      <button id="modePhoto" aria-pressed="false">Photo</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="panel text" id="textPanel">
+      <h2>Likhein</h2>
+      <div>
+        <label for="txt">Jo chhapna hai wo likhein</label>
+        <textarea id="txt" spellcheck="false">ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ
+Hello Cobeisi</textarea>
+      </div>
+      <div>
+        <label for="sizeNum">Font size (px). Kitna bhi bada likh sakte hain</label>
+        <div class="size-row">
+          <input id="sizeRange" type="range" min="8" max="300" step="1" value="56" aria-label="Font size slider">
+          <input id="sizeNum" type="number" min="4" step="1" value="56" inputmode="numeric">
+        </div>
+        <div class="chips" style="margin-top:8px" id="presets"></div>
+      </div>
+    </section>
+
+    <section class="panel text" id="photoPanel" hidden>
+      <h2>Photo</h2>
+      <div class="row">
+        <button id="btnGallery" class="primary">Gallery se chuno</button>
+        <button id="btnCamera">Camera se kheencho</button>
+      </div>
+      <input id="fileGallery" type="file" accept="image/*" hidden>
+      <input id="fileCamera" type="file" accept="image/*" capture="environment" hidden>
+      <p class="msg" id="photoMsg">Abhi koi photo nahi chuni.</p>
+      <div class="two">
+        <div>
+          <label for="pStyle">Style</label>
+          <select id="pStyle">
+            <option value="normal">Asli photo</option>
+            <option value="sketch">Pencil sketch</option>
+            <option value="cartoon">Cartoon</option>
+          </select>
+        </div>
+        <div>
+          <span class="lbl">Auto behtar</span>
+          <label><input id="pEnh" type="checkbox"> Roshni + detail apne aap</label>
+        </div>
+        <div>
+          <label for="pSharp">Saaf kinare: <span id="pSharpv">0</span></label>
+          <input id="pSharp" type="range" min="0" max="100" step="1" value="40">
+        </div>
+        <div>
+          <label for="pBright">Roshni: <span id="pBrightv">0</span></label>
+          <input id="pBright" type="range" min="-100" max="100" step="1" value="0">
+        </div>
+        <div>
+          <label for="pContrast">Contrast: <span id="pContrastv">0</span></label>
+          <input id="pContrast" type="range" min="-100" max="100" step="1" value="0">
+        </div>
+        <div>
+          <label for="pDither">Chhapai ka tareeka</label>
+          <select id="pDither">
+            <option value="fs">Dots (Floyd-Steinberg)</option>
+            <option value="atkinson">Saaf dots (Atkinson)</option>
+            <option value="threshold">Seedha kala-safed</option>
+          </select>
+        </div>
+        <div>
+          <span class="lbl">Photo ghumao</span>
+          <button id="pRot">90° ghumao</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel preview">
+      <h2>Jaisa chhapega</h2>
+      <div class="slot" aria-hidden="true"></div>
+      <div class="desk"><div class="paper-wrap"><canvas id="prev" width="384" height="60"></canvas></div></div>
+      <p class="meta" id="meta">-</p>
+      <p class="msg" id="warn" hidden></p>
+      <div class="row">
+        <button id="btnPrint" class="primary">Print karo</button>
+        <button id="btnTest">Test print</button>
+        <button id="btnImg">Image</button>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="bar"></i></div>
+      <p class="msg" id="status" role="status">Pehle neeche se printer jodein.</p>
+      <div id="saveBox" hidden>
+        <p class="msg">Image par dabakar rakhein, phir Save ya Share chunein.</p>
+        <img id="saveImg" alt="Print image">
+      </div>
+    </section>
+
+    <section class="panel style" id="stylePanel" hidden>
+      <h2>Style</h2>
+      <div class="two">
+        <div>
+          <label for="family">Font</label>
+          <select id="family">
+            <option value="sans">Sans (saaf)</option>
+            <option value="serif">Serif</option>
+            <option value="mono">Mono</option>
+            <option value="cursive">Haath ki likhai</option>
+          </select>
+        </div>
+        <div>
+          <span class="lbl">Alignment</span>
+          <div class="row" id="align">
+            <button data-v="left" aria-pressed="true">Left</button>
+            <button data-v="center" aria-pressed="false">Beech</button>
+            <button data-v="right" aria-pressed="false">Right</button>
+          </div>
+        </div>
+        <div>
+          <span class="lbl">Text style</span>
+          <div class="row">
+            <button id="bold" aria-pressed="true"><b>B</b> Mota</button>
+            <button id="italic" aria-pressed="false"><i>I</i> Tirchha</button>
+          </div>
+        </div>
+        <div>
+          <label for="rotate">Text ki disha</label>
+          <select id="rotate">
+            <option value="0">Seedha</option>
+            <option value="90">90° (bahut bada text)</option>
+            <option value="270">270°</option>
+          </select>
+        </div>
+        <div>
+          <label for="lineH">Line gap: <span id="lineHv">1.25</span></label>
+          <input id="lineH" type="range" min="0.9" max="2" step="0.05" value="1.25">
+        </div>
+        <div>
+          <label for="margin">Kinara: <span id="marginv">8</span> px</label>
+          <input id="margin" type="range" min="0" max="40" step="1" value="8">
+        </div>
+        <div>
+          <label for="thr">Mota-patla (threshold): <span id="thrv">150</span></label>
+          <input id="thr" type="range" min="40" max="230" step="1" value="150">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel printer" id="printerPanel" hidden>
+      <h2>Printer</h2>
+      <div class="row">
+        <button id="btnConn" class="primary">Printer jodo</button>
+        <button id="btnDisc" disabled>Alag karo</button>
+      </div>
+      <p class="msg" id="btMsg">Bluetooth chalu karein, printer on rakhein, phir "Printer jodo" dabayein.</p>
+      <div>
+        <label for="dark">Chhapai ka kaalapan: <span id="darkv">40</span>%</label>
+        <input id="dark" type="range" min="5" max="100" step="1" value="40">
+      </div>
+      <details>
+        <summary>Advanced (agar print galat ya ulta aaye)</summary>
+        <div class="two">
+          <div>
+            <label for="proto">Protocol</label>
+            <select id="proto">
+              <option value="auto">Auto (pehle MXW01, phir classic)</option>
+              <option value="mxw01">MXW01</option>
+              <option value="classic">Classic (cat printer)</option>
+            </select>
+          </div>
+          <div>
+            <label for="chunk">Ek baar mein bytes</label>
+            <select id="chunk">
+              <option value="20">20 (sabse surakshit)</option>
+              <option value="96" selected>96</option>
+              <option value="180">180</option>
+              <option value="240">240</option>
+            </select>
+          </div>
+          <div>
+            <label for="delay">Do packet ke beech ms</label>
+            <select id="delay">
+              <option value="5">5</option>
+              <option value="12">12</option>
+              <option value="20" selected>20</option>
+              <option value="35">35</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+          <div>
+            <label for="mode">MXW01 print mode byte</label>
+            <select id="mode"><option value="0">0</option><option value="1">1</option></select>
+          </div>
+          <div>
+            <label for="feed">Aakhir mein khaali paper (lines)</label>
+            <input id="feed" type="number" min="0" max="400" value="60">
+          </div>
+          <div>
+            <label for="speed">Classic speed byte</label>
+            <input id="speed" type="number" min="1" max="255" value="32">
+          </div>
+          <label class="check"><input id="flipBits" type="checkbox"> Bit order ulta karo</label>
+          <label class="check"><input id="revRows" type="checkbox"> Lines ka order ulta karo</label>
+          <label class="check"><input id="d0" type="checkbox" checked> Classic: MXW010 header bhejo</label>
+        </div>
+      </details>
+      <div>
+        <span class="lbl">Log</span>
+        <pre class="log" id="log" aria-live="off"></pre>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+/* language: English / Punjabi. Keys are the original source strings. */
+(function () {
+  var D = {"en": {"Bina sign in ke chalao": "Continue without signing in", "Google sign in set karna hai": "Set up Google sign in", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Create an \"OAuth client ID\" (Web application) in Google Cloud Console. Add this app's link under \"Authorized JavaScript origins\", then paste the Client ID here.", "Save karo": "Save", "Printer juda nahi": "Printer not connected", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "Print text and photos on 58 mm paper. Make the text as big as you like.", "Likhein": "Write", "Jo chhapna hai wo likhein": "Type what you want to print", "Font size (px). Kitna bhi bada likh sakte hain": "Font size (px). There is no upper limit", "Gallery se chuno": "Choose from gallery", "Camera se kheencho": "Take a photo", "Abhi koi photo nahi chuni.": "No photo selected yet.", "Asli photo": "Original photo", "Auto behtar": "Auto enhance", "Roshni + detail apne aap": "Brightness + detail automatically", "Saaf kinare:": "Sharp edges:", "Roshni:": "Brightness:", "Chhapai ka tareeka": "Print method", "Saaf dots (Atkinson)": "Clean dots (Atkinson)", "Seedha kala-safed": "Plain black & white", "Photo ghumao": "Rotate photo", "90° ghumao": "Rotate 90°", "Jaisa chhapega": "As it will print", "Print karo": "Print", "Pehle neeche se printer jodein.": "Connect the printer first (Printer tab).", "Image par dabakar rakhein, phir Save ya Share chunein.": "Press and hold the image, then choose Save or Share.", "Sans (saaf)": "Sans (clean)", "Haath ki likhai": "Handwriting", "Beech": "Center", "Mota": "Bold", "Tirchha": "Italic", "Text ki disha": "Text direction", "Seedha": "Normal", "90° (bahut bada text)": "90° (very large text)", "Kinara:": "Margin:", "Mota-patla (threshold):": "Thick / thin (threshold):", "Printer jodo": "Connect printer", "Dobara jodo": "Reconnect", "Alag karo": "Disconnect", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "Turn on Bluetooth, switch the printer on, then tap \"Connect printer\".", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "Bluetooth is not available in this browser. Preview and image still work; open in Chrome on Android to print.", "Chhapai ka kaalapan:": "Print darkness:", "Advanced (agar print galat ya ulta aaye)": "Advanced (if the print is wrong or mirrored)", "Auto (pehle MXW01, phir classic)": "Auto (MXW01 first, then classic)", "Ek baar mein bytes": "Bytes per write", "20 (sabse surakshit)": "20 (safest)", "Do packet ke beech ms": "Delay between packets (ms)", "Aakhir mein khaali paper (lines)": "Blank paper at the end (lines)", "Bit order ulta karo": "Reverse bit order", "Lines ka order ulta karo": "Reverse line order", "Classic: MXW010 header bhejo": "Classic: send MXW010 header", "Kya chhapna hai": "What to print", "Naam likhein": "Enter your name"}, "pa": {"Text": "ਲਿਖਤ", "Style": "ਸਟਾਈਲ", "Photo": "ਫੋਟੋ", "Printer": "ਪ੍ਰਿੰਟਰ", "Profile": "ਪ੍ਰੋਫਾਈਲ", "Hi!": "ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!", "Sign in with Google": "Google ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ", "Bina sign in ke chalao": "ਬਿਨਾਂ ਸਾਈਨ ਇਨ ਦੇ ਚਲਾਓ", "Google sign in set karna hai": "Google ਸਾਈਨ ਇਨ ਸੈੱਟ ਕਰੋ", "Google Cloud Console mein \"OAuth client ID\" (Web application) banayein. \"Authorized JavaScript origins\" mein is app ka link daalein, phir Client ID yahan chipkayein.": "Google Cloud Console ਵਿੱਚ \"OAuth client ID\" (Web application) ਬਣਾਓ। \"Authorized JavaScript origins\" ਵਿੱਚ ਇਸ ਐਪ ਦਾ ਲਿੰਕ ਪਾਓ, ਫਿਰ Client ID ਇੱਥੇ ਪੇਸਟ ਕਰੋ।", "Save karo": "ਸੇਵ ਕਰੋ", "Printer juda nahi": "ਪ੍ਰਿੰਟਰ ਜੁੜਿਆ ਨਹੀਂ", "58 mm paper par text aur photo chhapein. Text ka size jitna chahein utna bada.": "ਲਿਖਤ ਤੇ ਫੋਟੋ 58 mm ਦੇ ਕਾਗਜ਼ ਉੱਤੇ ਛਾਪੋ। ਲਿਖਤ ਦਾ ਆਕਾਰ ਜਿੰਨਾ ਮਰਜ਼ੀ ਵੱਡਾ ਰੱਖੋ।", "Likhein": "ਲਿਖੋ", "Jo chhapna hai wo likhein": "ਜੋ ਛਾਪਣਾ ਹੈ ਉਹ ਲਿਖੋ", "Font size (px). Kitna bhi bada likh sakte hain": "ਫੌਂਟ ਸਾਈਜ਼ (px)। ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "Gallery se chuno": "ਗੈਲਰੀ ਵਿੱਚੋਂ ਚੁਣੋ", "Camera se kheencho": "ਕੈਮਰੇ ਨਾਲ ਫੋਟੋ ਖਿੱਚੋ", "Abhi koi photo nahi chuni.": "ਹਾਲੇ ਕੋਈ ਫੋਟੋ ਨਹੀਂ ਚੁਣੀ।", "Asli photo": "ਅਸਲੀ ਫੋਟੋ", "Pencil sketch": "ਪੈਨਸਿਲ ਸਕੈੱਚ", "Cartoon": "ਕਾਰਟੂਨ", "Auto behtar": "ਆਪਣੇ-ਆਪ ਸੁਧਾਰ", "Roshni + detail apne aap": "ਚਮਕ ਤੇ ਬਰੀਕੀ ਆਪਣੇ-ਆਪ", "Saaf kinare:": "ਤਿੱਖੇ ਕਿਨਾਰੇ:", "Roshni:": "ਚਮਕ:", "Contrast:": "ਕੰਟਰਾਸਟ:", "Chhapai ka tareeka": "ਛਪਾਈ ਦਾ ਤਰੀਕਾ", "Dots (Floyd-Steinberg)": "ਬਿੰਦੀਆਂ (Floyd-Steinberg)", "Saaf dots (Atkinson)": "ਸਾਫ਼ ਬਿੰਦੀਆਂ (Atkinson)", "Seedha kala-safed": "ਸਿੱਧਾ ਕਾਲਾ-ਚਿੱਟਾ", "Photo ghumao": "ਫੋਟੋ ਘੁਮਾਓ", "90° ghumao": "90° ਘੁਮਾਓ", "Jaisa chhapega": "ਜਿਵੇਂ ਛਪੇਗਾ", "Print karo": "ਛਾਪੋ", "Test print": "ਟੈਸਟ ਪ੍ਰਿੰਟ", "Image": "ਤਸਵੀਰ", "Pehle neeche se printer jodein.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ (ਪ੍ਰਿੰਟਰ ਟੈਬ)।", "Image par dabakar rakhein, phir Save ya Share chunein.": "ਤਸਵੀਰ ਉੱਤੇ ਦੱਬ ਕੇ ਰੱਖੋ, ਫਿਰ Save ਜਾਂ Share ਚੁਣੋ।", "Font": "ਫੌਂਟ", "Sans (saaf)": "Sans (ਸਾਫ਼)", "Haath ki likhai": "ਹੱਥ-ਲਿਖਤ", "Alignment": "ਇਕਸਾਰਤਾ", "Left": "ਖੱਬੇ", "Beech": "ਵਿਚਕਾਰ", "Right": "ਸੱਜੇ", "Text style": "ਲਿਖਤ ਦਾ ਸਟਾਈਲ", "Mota": "ਮੋਟਾ", "Tirchha": "ਟੇਢਾ", "Text ki disha": "ਲਿਖਤ ਦੀ ਦਿਸ਼ਾ", "Seedha": "ਸਿੱਧਾ", "90° (bahut bada text)": "90° (ਬਹੁਤ ਵੱਡੀ ਲਿਖਤ)", "Line gap:": "ਲਾਈਨ ਵਿੱਥ:", "Kinara:": "ਹਾਸ਼ੀਆ:", "Mota-patla (threshold):": "ਮੋਟਾ-ਪਤਲਾ (threshold):", "Printer jodo": "ਪ੍ਰਿੰਟਰ ਜੋੜੋ", "Dobara jodo": "ਮੁੜ ਜੋੜੋ", "Alag karo": "ਅਲੱਗ ਕਰੋ", "Bluetooth chalu karein, printer on rakhein, phir \"Printer jodo\" dabayein.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ, ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਰੱਖੋ, ਫਿਰ \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ।", "Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਹੈ। ਪ੍ਰੀਵਿਊ ਤੇ ਤਸਵੀਰ ਚੱਲਣਗੇ, ਛਾਪਣ ਲਈ Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Chhapai ka kaalapan:": "ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ:", "Advanced (agar print galat ya ulta aaye)": "Advanced (ਜੇ ਛਪਾਈ ਗਲਤ ਜਾਂ ਉਲਟੀ ਆਵੇ)", "Protocol": "ਪ੍ਰੋਟੋਕੋਲ", "Auto (pehle MXW01, phir classic)": "Auto (ਪਹਿਲਾਂ MXW01, ਫਿਰ classic)", "Ek baar mein bytes": "ਇੱਕ ਵਾਰ ਵਿੱਚ bytes", "20 (sabse surakshit)": "20 (ਸਭ ਤੋਂ ਸੁਰੱਖਿਅਤ)", "Do packet ke beech ms": "ਦੋ ਪੈਕੇਟਾਂ ਵਿਚਕਾਰ ms", "Aakhir mein khaali paper (lines)": "ਅਖੀਰ ਵਿੱਚ ਖਾਲੀ ਕਾਗਜ਼ (lines)", "Bit order ulta karo": "Bit order ਉਲਟਾ ਕਰੋ", "Lines ka order ulta karo": "Lines ਦਾ order ਉਲਟਾ ਕਰੋ", "Classic: MXW010 header bhejo": "Classic: MXW010 header ਭੇਜੋ", "Log": "ਲੌਗ", "Kya chhapna hai": "ਕੀ ਛਾਪਣਾ ਹੈ", "Font size slider": "ਫੌਂਟ ਸਾਈਜ਼ ਸਲਾਈਡਰ", "Print image": "ਛਪਾਈ ਦੀ ਤਸਵੀਰ", "Naam likhein": "ਆਪਣਾ ਨਾਮ ਲਿਖੋ", "My printer": "ਮੇਰਾ ਪ੍ਰਿੰਟਰ", "Language": "ਭਾਸ਼ਾ", "How to use": "ਵਰਤੋਂ ਦਾ ਤਰੀਕਾ", "Questions & answers": "ਸਵਾਲ ਤੇ ਜਵਾਬ", "Settings": "ਸੈਟਿੰਗਾਂ", "About this app": "ਇਸ ਐਪ ਬਾਰੇ", "Prints": "ਪ੍ਰਿੰਟ", "Printed length": "ਛਾਪੀ ਲੰਬਾਈ", "Sign out": "ਸਾਈਨ ਆਊਟ", "Guest": "ਮਹਿਮਾਨ", "Not signed in": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਕੀਤਾ", "Back": "ਪਿੱਛੇ", "Last print: {0}": "ਆਖ਼ਰੀ ਪ੍ਰਿੰਟ: {0}", "Never": "ਕਦੇ ਨਹੀਂ", "Choose language": "ਭਾਸ਼ਾ ਚੁਣੋ", "Turn on Bluetooth and switch on the printer.": "ਬਲੂਟੁੱਥ ਚਾਲੂ ਕਰੋ ਅਤੇ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਕਰੋ।", "Open the Printer tab, tap \"Connect printer\" and pick your printer from the list.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਖੋਲ੍ਹੋ, \"ਪ੍ਰਿੰਟਰ ਜੋੜੋ\" ਦਬਾਓ ਅਤੇ ਸੂਚੀ ਵਿੱਚੋਂ ਆਪਣਾ ਪ੍ਰਿੰਟਰ ਚੁਣੋ।", "Type your text in the Text tab, or choose a photo in the Photo tab. Check the preview at the top.": "ਲਿਖਤ ਟੈਬ ਵਿੱਚ ਲਿਖੋ, ਜਾਂ ਫੋਟੋ ਟੈਬ ਵਿੱਚ ਫੋਟੋ ਚੁਣੋ। ਉੱਪਰ ਪ੍ਰੀਵਿਊ ਵੇਖੋ।", "Tap Print and wait for the paper to come out.": "ਛਾਪੋ ਦਬਾਓ ਅਤੇ ਕਾਗਜ਼ ਨਿਕਲਣ ਤੱਕ ਉਡੀਕ ਕਰੋ।", "The printer will not connect": "ਪ੍ਰਿੰਟਰ ਜੁੜ ਨਹੀਂ ਰਿਹਾ", "Check that the printer is on and not connected to another phone or app (such as Fun Print). Close that app and try again. Use Chrome on Android.": "ਵੇਖੋ ਕਿ ਪ੍ਰਿੰਟਰ ਚਾਲੂ ਹੈ ਅਤੇ ਕਿਸੇ ਹੋਰ ਫ਼ੋਨ ਜਾਂ ਐਪ (ਜਿਵੇਂ Fun Print) ਨਾਲ ਜੁੜਿਆ ਨਹੀਂ। ਉਹ ਐਪ ਬੰਦ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ। Android ਵਿੱਚ Chrome ਵਰਤੋ।", "The print is mirrored or upside down": "ਛਪਾਈ ਉਲਟੀ ਜਾਂ ਪੁੱਠੀ ਆਈ", "Open Printer → Advanced and turn on \"Reverse bit order\" or \"Reverse line order\".": "ਪ੍ਰਿੰਟਰ → Advanced ਖੋਲ੍ਹ ਕੇ \"Bit order ਉਲਟਾ ਕਰੋ\" ਜਾਂ \"Lines ਦਾ order ਉਲਟਾ ਕਰੋ\" ਚਾਲੂ ਕਰੋ।", "The print is too light or too dark": "ਛਪਾਈ ਬਹੁਤ ਹਲਕੀ ਜਾਂ ਬਹੁਤ ਗੂੜ੍ਹੀ ਹੈ", "Change \"Print darkness\" in the Printer tab. For text you can also change \"Thick / thin\" in the Style tab.": "ਪ੍ਰਿੰਟਰ ਟੈਬ ਵਿੱਚ \"ਛਪਾਈ ਦਾ ਗੂੜ੍ਹਾਪਣ\" ਬਦਲੋ। ਲਿਖਤ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ \"ਮੋਟਾ-ਪਤਲਾ\" ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।", "Is there a limit on text size?": "ਕੀ ਲਿਖਤ ਦੇ ਆਕਾਰ ਦੀ ਕੋਈ ਹੱਦ ਹੈ?", "No upper limit. For very large letters use the 90° direction in the Style tab. The paper itself is always 48 mm wide.": "ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ। ਬਹੁਤ ਵੱਡੇ ਅੱਖਰਾਂ ਲਈ ਸਟਾਈਲ ਟੈਬ ਵਿੱਚ 90° ਦਿਸ਼ਾ ਵਰਤੋ। ਕਾਗਜ਼ ਹਮੇਸ਼ਾ 48 mm ਚੌੜਾ ਹੀ ਹੁੰਦਾ ਹੈ।", "Does the app need internet?": "ਕੀ ਐਪ ਨੂੰ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ?", "Only the first time you open it, and for Google sign in. After that printing works offline.": "ਸਿਰਫ਼ ਪਹਿਲੀ ਵਾਰ ਖੋਲ੍ਹਣ ਲਈ ਅਤੇ Google ਸਾਈਨ ਇਨ ਲਈ। ਇਸ ਤੋਂ ਬਾਅਦ ਛਪਾਈ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਚੱਲਦੀ ਹੈ।", "Where is my data kept?": "ਮੇਰਾ ਡਾਟਾ ਕਿੱਥੇ ਰਹਿੰਦਾ ਹੈ?", "Only on this phone. Nothing is uploaded to a server.": "ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ। ਕੁਝ ਵੀ ਸਰਵਰ ਉੱਤੇ ਨਹੀਂ ਜਾਂਦਾ।", "Your name (stays on this phone only)": "ਤੁਹਾਡਾ ਨਾਮ (ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹੇਗਾ)", "Google Client ID": "Google Client ID", "Saved.": "ਸੇਵ ਹੋ ਗਿਆ।", "Clear print counts": "ਪ੍ਰਿੰਟ ਗਿਣਤੀ ਸਾਫ਼ ਕਰੋ", "Reset all settings": "ਸਾਰੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੋ", "Clear the print counts?": "ਪ੍ਰਿੰਟ ਦੀ ਗਿਣਤੀ ਸਾਫ਼ ਕਰ ਦੇਈਏ?", "Reset text, size and style settings? Your sign in and print counts are kept.": "ਲਿਖਤ, ਆਕਾਰ ਤੇ ਸਟਾਈਲ ਦੀਆਂ ਸੈਟਿੰਗਾਂ ਰੀਸੈੱਟ ਕਰੀਏ? ਸਾਈਨ ਇਨ ਤੇ ਗਿਣਤੀ ਬਣੀ ਰਹੇਗੀ।", "App": "ਐਪ", "Version": "ਵਰਜਨ", "Paper": "ਕਾਗਜ਼", "58 mm (48 mm printable, 384 dots)": "58 mm (48 mm ਛਪਾਈ, 384 dots)", "Mini Bluetooth thermal printer (MXW01 and classic)": "ਮਿੰਨੀ ਬਲੂਟੁੱਥ ਥਰਮਲ ਪ੍ਰਿੰਟਰ (MXW01 ਅਤੇ classic)", "No upper limit on size": "ਆਕਾਰ ਦੀ ਕੋਈ ਉੱਪਰਲੀ ਹੱਦ ਨਹੀਂ", "From gallery or camera, printed as dots": "ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ, ਬਿੰਦੀਆਂ ਵਿੱਚ", "Your text, photos and settings stay on this phone. Google sign in only shows your name and photo; nothing is saved on a server.": "ਤੁਹਾਡੀ ਲਿਖਤ, ਫੋਟੋ ਤੇ ਸੈਟਿੰਗਾਂ ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਰਹਿੰਦੀਆਂ ਹਨ। Google ਸਾਈਨ ਇਨ ਸਿਰਫ਼ ਨਾਮ ਤੇ ਫੋਟੋ ਦਿਖਾਉਣ ਲਈ ਹੈ, ਸਰਵਰ ਉੱਤੇ ਕੁਝ ਸੇਵ ਨਹੀਂ ਹੁੰਦਾ।", "Connected: {0}": "ਜੁੜਿਆ: {0}", "printer": "ਪ੍ਰਿੰਟਰ", "Connecting…": "ਜੋੜ ਰਹੇ ਹਾਂ…", "Connected: {0}. Now tap \"Print\".": "ਜੁੜਿਆ: {0}। ਹੁਣ \"ਛਾਪੋ\" ਦਬਾਓ।", "Printer is ready.": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਹੈ।", "No printer was chosen.": "ਕੋਈ ਪ੍ਰਿੰਟਰ ਨਹੀਂ ਚੁਣਿਆ ਗਿਆ।", "Bluetooth is blocked here. Open the app from your home screen or in Chrome to print.": "ਇੱਥੇ ਬਲੂਟੁੱਥ ਬੰਦ ਹੈ। ਛਾਪਣ ਲਈ ਐਪ ਨੂੰ ਹੋਮ ਸਕ੍ਰੀਨ ਤੋਂ ਜਾਂ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "Bluetooth does not work in this browser. Open it in Chrome on Android.": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬਲੂਟੁੱਥ ਨਹੀਂ ਚੱਲਦਾ। Android ਦੇ Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "This printer has no AE30 service. Check the service list in the log.": "ਇਸ ਪ੍ਰਿੰਟਰ ਵਿੱਚ AE30 ਸਰਵਿਸ ਨਹੀਂ ਮਿਲੀ। ਲੌਗ ਵਿੱਚ ਸਰਵਿਸਾਂ ਦੀ ਸੂਚੀ ਵੇਖੋ।", "Printer not ready: {0}": "ਪ੍ਰਿੰਟਰ ਤਿਆਰ ਨਹੀਂ: {0}", "Out of paper": "ਕਾਗਜ਼ ਖ਼ਤਮ", "Printer is hot": "ਪ੍ਰਿੰਟਰ ਗਰਮ ਹੈ", "Low battery": "ਬੈਟਰੀ ਘੱਟ", "Error {0}": "ਗਲਤੀ {0}", "The printer refused to print (A9 reply {0}). Try changing the mode byte under Advanced.": "ਪ੍ਰਿੰਟਰ ਨੇ ਛਪਾਈ ਤੋਂ ਇਨਕਾਰ ਕੀਤਾ (A9 ਜਵਾਬ {0})। Advanced ਵਿੱਚ mode byte ਬਦਲ ਕੇ ਵੇਖੋ।", "Print failed: {0}": "ਛਪਾਈ ਨਹੀਂ ਹੋਈ: {0}", "Connect the printer first.": "ਪਹਿਲਾਂ ਪ੍ਰਿੰਟਰ ਜੋੜੋ।", "Starting print…": "ਛਪਾਈ ਸ਼ੁਰੂ ਹੋ ਰਹੀ ਹੈ…", "Data sent, waiting for the print…": "ਡਾਟਾ ਭੇਜ ਦਿੱਤਾ, ਛਪਣ ਦੀ ਉਡੀਕ…", "Done. Take the paper out.": "ਹੋ ਗਿਆ। ਕਾਗਜ਼ ਕੱਢ ਲਓ।", "The text is too long. Only the first {0} lines will print.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ। ਸਿਰਫ਼ ਪਹਿਲੀਆਂ {0} ਲਾਈਨਾਂ ਛਪਣਗੀਆਂ।", "The text was wider than the paper, so it was scaled down to {0}% to fit.": "ਲਿਖਤ ਕਾਗਜ਼ ਦੀ ਚੌੜਾਈ ਤੋਂ ਵੱਡੀ ਸੀ, ਇਸ ਲਈ {0}% ਛੋਟੀ ਕਰਕੇ ਫਿੱਟ ਕੀਤੀ।", "The text is too long; the end will be cut off.": "ਲਿਖਤ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "First choose a photo from the gallery or camera.": "ਪਹਿਲਾਂ ਗੈਲਰੀ ਜਾਂ ਕੈਮਰੇ ਤੋਂ ਫੋਟੋ ਚੁਣੋ।", "The photo is very long; the end will be cut off.": "ਫੋਟੋ ਬਹੁਤ ਲੰਬੀ ਹੈ, ਅਖੀਰਲਾ ਹਿੱਸਾ ਕੱਟਿਆ ਜਾਵੇਗਾ।", "Loading photo…": "ਫੋਟੋ ਲੋਡ ਹੋ ਰਹੀ ਹੈ…", "Photo loaded: {0} x {1}. Check the preview and adjust brightness or contrast.": "ਫੋਟੋ ਮਿਲ ਗਈ: {0} x {1}। ਪ੍ਰੀਵਿਊ ਵੇਖ ਕੇ ਚਮਕ ਜਾਂ ਕੰਟਰਾਸਟ ਠੀਕ ਕਰੋ।", "Could not open the photo. Try another one.": "ਫੋਟੋ ਖੁੱਲ੍ਹ ਨਹੀਂ ਸਕੀ। ਕੋਈ ਹੋਰ ਫੋਟੋ ਅਜ਼ਮਾਓ।", "{0} x {1} dots  |  about {2} mm long  |  48 mm wide": "{0} x {1} dots  |  ਲਗਭਗ {2} mm ਲੰਬਾ  |  48 mm ਚੌੜਾ", "Google sign in needs internet.": "Google ਸਾਈਨ ਇਨ ਲਈ ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ।", "Opening Google…": "Google ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ…", "Use the Google button above to sign in.": "ਸਾਈਨ ਇਨ ਲਈ ਉੱਪਰ ਵਾਲਾ Google ਬਟਨ ਵਰਤੋ।", "Could not start Google sign in. Check the Client ID.": "Google ਸਾਈਨ ਇਨ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ। Client ID ਚੈੱਕ ਕਰੋ।", "Could not reach Google. Check your internet.": "Google ਤੱਕ ਨਹੀਂ ਪਹੁੰਚ ਸਕੇ। ਇੰਟਰਨੈੱਟ ਚੈੱਕ ਕਰੋ।", "Sign in failed. Please try again.": "ਸਾਈਨ ਇਨ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।", "This does not look like a Client ID. It should end with .apps.googleusercontent.com": "ਇਹ Client ID ਵਰਗਾ ਨਹੀਂ ਲੱਗਦਾ। ਅਖੀਰ ਵਿੱਚ .apps.googleusercontent.com ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ।", "Menu": "ਮੀਨੂ"}};
+  var lang = 'en'; try { lang = localStorage.getItem('mps_lang') || 'en'; } catch (e) {}
+  if (lang !== 'en' && lang !== 'pa') lang = 'en';
+  var dyn = [];
+  function T(k, a) {
+    var s = D[lang] && D[lang][k]; if (s == null) s = k;
+    if (a) for (var i = 0; i < a.length; i++) s = s.split('{' + i + '}').join(a[i]);
+    return s;
+  }
+  function setT(el, k, a) { if (!el) return; el._k = k; el._a = a || null; if (dyn.indexOf(el) < 0) dyn.push(el); el.textContent = T(k, a); }
+  var ATTR = ['placeholder', 'title', 'aria-label', 'alt'];
+  function applyLang() {
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(function (n) {
+      var pe = n.parentElement; if (!pe || pe._k || /^(SCRIPT|STYLE|TEXTAREA)$/.test(pe.tagName) || pe.id === 'log') return;
+      if (n.__o === undefined) n.__o = n.nodeValue;
+      var key = n.__o.trim(); if (!key) return;
+      var tr = D[lang] && D[lang][key];
+      n.nodeValue = tr != null ? n.__o.replace(key, function () { return tr; }) : n.__o;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[placeholder],[title],[aria-label],[alt]'), function (el) {
+      ATTR.forEach(function (a) {
+        var v = el.getAttribute(a); if (v == null) return;
+        var ok = '__o_' + a; if (el[ok] === undefined) el[ok] = v;
+        var tr = D[lang] && D[lang][el[ok]]; el.setAttribute(a, tr != null ? tr : el[ok]);
+      });
+    });
+    dyn = dyn.filter(function (el) { return document.body.contains(el); });
+    dyn.forEach(function (el) { el.textContent = T(el._k, el._a); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lang]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    document.documentElement.lang = lang === 'pa' ? 'pa' : 'en';
+    window.dispatchEvent(new Event('mps-lang'));
+  }
+  function setLang(l) { lang = l === 'pa' ? 'pa' : 'en'; try { localStorage.setItem('mps_lang', lang); } catch (e) {} applyLang(); }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-lang]'); if (b) setLang(b.getAttribute('data-lang')); });
+  window.T = T; window.setT = setT; window.applyLang = applyLang; window.getLang = function () { return lang; };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var PAPER_W = 384, ROW_BYTES = 48, MAX_ROWS = 16000, MIN_ROWS = 90;
+
+  /* ---------- tiny helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function hex(u8, n) { var a = Array.prototype.slice.call(u8, 0, n || u8.length).map(function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(' '); return (n && u8.length > n) ? a + ' ...' : a; }
+  function uuid(n) { return '0000' + n.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb'; }
+  function logLine(s) {
+    var el = $('log'); if (!el) return;
+    var t = new Date().toTimeString().slice(0, 8);
+    el.textContent += t + '  ' + s + '\n'; el.scrollTop = el.scrollHeight;
+  }
+  function setStatus(s, err, a) { var el = $('status'); setT(el, s, a); el.className = 'msg' + (err ? ' err' : ''); }
+
+  /* ---------- storage (optional) ---------- */
+  var KEY = 'mini-print-studio-v1';
+  function loadSaved() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var state = Object.assign({
+    text: $('txt').value, size: 56, family: 'sans', align: 'left', bold: true, italic: false,
+    rotate: '0', lineH: 1.25, margin: 8, thr: 150, dark: 40, proto: 'auto', chunk: '96', delay: '20',
+    mode: '0', feed: 60, speed: 32, flipBits: false, revRows: false, d0: true,
+    pBright: 0, pContrast: 0, pDither: 'fs', pRot: 0, pEnh: true, pSharp: 40, pStyle: 'normal'
+  }, loadSaved());
+  state.view = 'text';
+
+  /* ---------- CRC8 (poly 0x07, init 0) ---------- */
+  var CRC_TABLE = (function () {
+    var t = new Uint8Array(256);
+    for (var i = 0; i < 256; i++) { var c = i; for (var k = 0; k < 8; k++) c = (c & 0x80) ? ((c << 1) ^ 0x07) & 0xFF : (c << 1) & 0xFF; t[i] = c; }
+    return t;
+  })();
+  function crc8(data) { var c = 0; for (var i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xFF]; return c; }
+
+  /* ---------- packet builders ---------- */
+  // MXW01: 22 21 cmd 00 lenLo lenHi payload crc FF
+  function frame22(cmd, payload) {
+    var p = Uint8Array.from(payload), o = new Uint8Array(8 + p.length);
+    o[0] = 0x22; o[1] = 0x21; o[2] = cmd; o[3] = 0x00; o[4] = p.length & 255; o[5] = p.length >> 8;
+    o.set(p, 6); o[6 + p.length] = crc8(p); o[7 + p.length] = 0xFF; return o;
+  }
+  // Classic cat printer: 51 78 cmd dir lenLo lenHi payload crc FF
+  function frame51(cmd, payload, dir) {
+    var p = Uint8Array.from(payload), o = new Uint8Array(8 + p.length);
+    o[0] = 0x51; o[1] = 0x78; o[2] = cmd; o[3] = dir || 0x00; o[4] = p.length & 255; o[5] = p.length >> 8;
+    o.set(p, 6); o[6 + p.length] = crc8(p); o[7 + p.length] = 0xFF; return o;
+  }
+  function concat(list) {
+    var n = 0, i; for (i = 0; i < list.length; i++) n += list[i].length;
+    var o = new Uint8Array(n), off = 0; for (i = 0; i < list.length; i++) { o.set(list[i], off); off += list[i].length; } return o;
+  }
+
+  /* ---------- text layout ---------- */
+  var FAMILIES = {
+    sans: 'system-ui, "Noto Sans", "Noto Sans Gurmukhi", "Noto Sans Devanagari", Roboto, sans-serif',
+    serif: 'Georgia, "Noto Serif", "Noto Serif Gurmukhi", "Noto Serif Devanagari", serif',
+    mono: 'ui-monospace, Menlo, Consolas, monospace',
+    cursive: '"Comic Sans MS", "Segoe Print", "Noto Sans", cursive'
+  };
+  var seg = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+  function graphemes(s) { return seg ? Array.from(seg.segment(s), function (x) { return x.segment; }) : Array.from(s); }
+  function wrapPara(ctx, para, maxW) {
+    if (!isFinite(maxW)) return [para];
+    var tokens = para.split(/(\s+)/).filter(function (t) { return t !== ''; });
+    var lines = [], cur = '';
+    function fits(s) { return ctx.measureText(s).width <= maxW; }
+    tokens.forEach(function (t) {
+      if (fits(cur + t)) { cur += t; return; }
+      if (/^\s+$/.test(t)) { lines.push(cur.trimEnd()); cur = ''; return; }
+      if (cur.trim() !== '') { lines.push(cur.trimEnd()); cur = ''; }
+      if (fits(t)) { cur = t; return; }
+      var part = '';
+      graphemes(t).forEach(function (g) {
+        if (part !== '' && !fits(part + g)) { lines.push(part); part = g; } else part += g;
+      });
+      cur = part;
+    });
+    lines.push(cur.trimEnd());
+    return lines;
+  }
+  function fontString(o) { return (o.italic ? 'italic ' : '') + (o.bold ? '700 ' : '400 ') + o.size + 'px ' + (FAMILIES[o.family] || FAMILIES.sans); }
+
+  // returns { canvas, warn }
+  function layout(o) {
+    var rot = o.rotate !== '0';
+    var size = Math.max(4, Math.round(o.size));
+    var lh = Math.max(4, Math.round(size * o.lineH));
+    var m = Math.round(o.margin);
+    var measure = document.createElement('canvas').getContext('2d');
+    var f = fontString({ italic: o.italic, bold: o.bold, size: size, family: o.family });
+    measure.font = f;
+    var maxW = rot ? Infinity : (PAPER_W - 2 * m);
+    var lines = [];
+    String(o.text).replace(/\r/g, '').split('\n').forEach(function (p) { lines = lines.concat(wrapPara(measure, p, maxW)); });
+    if (lines.length === 0) lines = [''];
+    var textW = 0; lines.forEach(function (l) { textW = Math.max(textW, measure.measureText(l).width); });
+    var vw = rot ? Math.ceil(textW) + 2 * m : PAPER_W;
+    var vh = lines.length * lh + 2 * m;
+    var warn = '';
+
+    var v = document.createElement('canvas');
+    v.width = Math.max(1, Math.min(vw, 30000)); v.height = Math.max(1, Math.min(vh, 30000));
+    var c = v.getContext('2d');
+    c.fillStyle = '#fff'; c.fillRect(0, 0, v.width, v.height);
+    c.fillStyle = '#000'; c.font = f; c.textBaseline = 'middle';
+    c.textAlign = o.align;
+    var x = o.align === 'left' ? m : (o.align === 'center' ? v.width / 2 : v.width - m);
+    lines.forEach(function (l, i) { c.fillText(l, x, m + i * lh + lh / 2); });
+
+    if (!rot) {
+      if (v.height > MAX_ROWS) { warn = T('The text is too long. Only the first {0} lines will print.', [MAX_ROWS]); }
+      return { canvas: v, warn: warn };
+    }
+    // rotated: block height must fit across the 384-dot paper width
+    var s = 1;
+    if (v.height > PAPER_W) { s = PAPER_W / v.height; warn = T('The text was wider than the paper, so it was scaled down to {0}% to fit.', [Math.round(s * 100)]); }
+    var fw = PAPER_W, fh = Math.max(40, Math.min(MAX_ROWS, Math.ceil(v.width * s)));
+    var out = document.createElement('canvas'); out.width = fw; out.height = fh;
+    var oc = out.getContext('2d'); oc.fillStyle = '#fff'; oc.fillRect(0, 0, fw, fh);
+    var dw = v.width * s, dh = v.height * s, x0 = (PAPER_W - dh) / 2;
+    oc.save();
+    if (o.rotate === '90') { oc.translate(x0 + dh, 0); oc.rotate(Math.PI / 2); }
+    else { oc.translate(x0, dw); oc.rotate(-Math.PI / 2); }
+    oc.drawImage(v, 0, 0, dw, dh);
+    oc.restore();
+    if (v.width * s > MAX_ROWS) warn = (warn ? warn + ' ' : '') + T('The text is too long; the end will be cut off.');
+    return { canvas: out, warn: warn };
+  }
+
+  /* ---------- 1-bit conversion ---------- */
+  // Bit i of each byte is pixel (byteIndex*8 + i), LSB = leftmost. flip => MSB leftmost.
+  function toBits(canvas, thr, flip, rev) {
+    var w = canvas.width, h = Math.min(canvas.height, MAX_ROWS);
+    var img = canvas.getContext('2d').getImageData(0, 0, w, h).data;
+    var out = new Uint8Array(h * ROW_BYTES), black = new Uint8Array(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var b = 0; b < ROW_BYTES; b++) {
+        var byte = 0;
+        for (var i = 0; i < 8; i++) {
+          var px = b * 8 + i; if (px >= w) continue;
+          var p = (y * w + px) * 4;
+          var lum = 0.299 * img[p] + 0.587 * img[p + 1] + 0.114 * img[p + 2];
+          if (img[p + 3] < 128) lum = 255;
+          if (lum < thr) { byte |= flip ? (0x80 >> i) : (1 << i); black[y * w + px] = 1; }
+        }
+        out[y * ROW_BYTES + b] = byte;
+      }
+    }
+    var bytes = out;
+    if (rev) {
+      bytes = new Uint8Array(out.length);
+      for (var r = 0; r < h; r++) bytes.set(out.subarray(r * ROW_BYTES, (r + 1) * ROW_BYTES), (h - 1 - r) * ROW_BYTES);
+    }
+    return { bytes: bytes, rows: h, black: black, w: w };
+  }
+
+  /* ---------- photo mode ---------- */
+  var photo = null; // { bmp, w, h }
+  function boxBlur(src, w, h, r) {
+    var tmp = new Float32Array(w * h), out = new Float32Array(w * h), x, y, s, n = 2 * r + 1, o;
+    for (y = 0; y < h; y++) {
+      o = y * w; s = 0;
+      for (x = -r; x <= r; x++) s += src[o + Math.min(w - 1, Math.max(0, x))];
+      for (x = 0; x < w; x++) { tmp[o + x] = s / n; s += src[o + Math.min(w - 1, x + r + 1)] - src[o + Math.max(0, x - r)]; }
+    }
+    for (x = 0; x < w; x++) {
+      s = 0;
+      for (y = -r; y <= r; y++) s += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (y = 0; y < h; y++) { out[y * w + x] = s / n; s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]; }
+    }
+    return out;
+  }
+  function clamp255(v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
+  function ditherCanvas(c, bright, contrast, how, o) {
+    o = o || {};
+    var w = c.width, h = c.height, ctx = c.getContext('2d'), id = ctx.getImageData(0, 0, w, h), d = id.data;
+    var g = new Float32Array(w * h), out = new Uint8Array(w * h), cf = 1 + contrast / 100, bo = bright * 1.28, i, x, y;
+    for (i = 0; i < w * h; i++) { var p = i * 4; g[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]; }
+    var bl, k;
+    if (o.enh) { // auto-levels: 2%..98% ko 0..255 mein failao
+      var hist = new Uint32Array(256), tot = w * h, lo = 0, hi = 255, acc = 0;
+      for (i = 0; i < tot; i++) hist[g[i] | 0]++;
+      for (k = 0; k < 256; k++) { acc += hist[k]; if (acc >= tot * 0.02) { lo = k; break; } }
+      acc = 0; for (k = 255; k >= 0; k--) { acc += hist[k]; if (acc >= tot * 0.02) { hi = k; break; } }
+      if (hi - lo > 20) for (i = 0; i < tot; i++) g[i] = clamp255((g[i] - lo) * 255 / (hi - lo));
+      // local contrast: bade radius ka unsharp mask
+      bl = boxBlur(g, w, h, Math.max(8, Math.round(w / 16)));
+      for (i = 0; i < tot; i++) g[i] = clamp255(g[i] + 0.9 * (g[i] - bl[i]));
+    }
+    if (o.style === 'sketch') {
+      var inv = new Float32Array(w * h); for (i = 0; i < w * h; i++) inv[i] = 255 - g[i];
+      bl = boxBlur(inv, w, h, 5);
+      for (i = 0; i < w * h; i++) g[i] = clamp255(g[i] * 255 / (255 - bl[i] + 1));
+    } else if (o.style === 'cartoon') {
+      var s1 = boxBlur(g, w, h, 1), s3 = boxBlur(g, w, h, 3);
+      for (i = 0; i < w * h; i++) {
+        var pv = Math.floor(s1[i] / 64) * 64 + 40; if (s1[i] - s3[i] < -5) pv *= 0.25; g[i] = clamp255(pv);
+      }
+    }
+    for (i = 0; i < w * h; i++) g[i] = clamp255((g[i] - 128) * cf + 128 + bo);
+    if (o.sharp > 0) { // chhota unsharp mask: kinare saaf
+      bl = boxBlur(g, w, h, 1);
+      for (i = 0; i < w * h; i++) g[i] = clamp255(g[i] + (o.sharp / 40) * (g[i] - bl[i]));
+    }
+    function add(xx, yy, e) { if (xx >= 0 && xx < w && yy < h) g[yy * w + xx] += e; }
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        i = y * w + x; var old = g[i], nw = old < 128 ? 0 : 255; out[i] = nw;
+        if (how === 'threshold') continue;
+        var err = old - nw;
+        if (how === 'atkinson') {
+          var e8 = err / 8; add(x + 1, y, e8); add(x + 2, y, e8); add(x - 1, y + 1, e8); add(x, y + 1, e8); add(x + 1, y + 1, e8); add(x, y + 2, e8);
+        } else {
+          add(x + 1, y, err * 7 / 16); add(x - 1, y + 1, err * 3 / 16); add(x, y + 1, err * 5 / 16); add(x + 1, y + 1, err / 16);
+        }
+      }
+    }
+    for (i = 0; i < w * h; i++) { var q = i * 4, o = out[i]; d[q] = o; d[q + 1] = o; d[q + 2] = o; d[q + 3] = 255; }
+    ctx.putImageData(id, 0, 0);
+  }
+  function layoutPhoto() {
+    if (!photo) {
+      var c0 = document.createElement('canvas'); c0.width = PAPER_W; c0.height = 60;
+      var x0 = c0.getContext('2d'); x0.fillStyle = '#fff'; x0.fillRect(0, 0, c0.width, c0.height);
+      return { canvas: c0, warn: T('First choose a photo from the gallery or camera.') };
+    }
+    var rot = ((+state.pRot) % 360 + 360) % 360, sw = photo.w, sh = photo.h, swap = rot === 90 || rot === 270;
+    var rw = swap ? sh : sw, rh = swap ? sw : sh, scale = PAPER_W / rw;
+    var th = Math.max(1, Math.min(MAX_ROWS, Math.round(rh * scale)));
+    var c = document.createElement('canvas'); c.width = PAPER_W; c.height = th;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, PAPER_W, th);
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.save(); x.translate(PAPER_W / 2, th / 2); x.rotate(rot * Math.PI / 180);
+    var dw = sw * scale, dh = sh * scale; x.drawImage(photo.bmp, -dw / 2, -dh / 2, dw, dh); x.restore();
+    ditherCanvas(c, +state.pBright, +state.pContrast, state.pDither, { enh: state.pEnh, sharp: +state.pSharp, style: state.pStyle });
+    return { canvas: c, warn: (rh * scale > MAX_ROWS) ? T('The photo is very long; the end will be cut off.') : '' };
+  }
+  function loadPhoto(file) {
+    if (!file) return;
+    $('photoMsg').className = 'msg'; setT($('photoMsg'), 'Loading photo…');
+    var p;
+    if (window.createImageBitmap) {
+      p = createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); });
+    } else {
+      p = new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej; im.src = URL.createObjectURL(file); });
+    }
+    p.then(function (b) {
+      var w = b.naturalWidth || b.width, h = b.naturalHeight || b.height;
+      photo = { bmp: b, w: w, h: h }; state.pRot = 0;
+      setT($('photoMsg'), 'Photo loaded: {0} x {1}. Check the preview and adjust brightness or contrast.', [w, h]);
+      render();
+    }).catch(function (e) {
+      $('photoMsg').className = 'msg err'; setT($('photoMsg'), 'Could not open the photo. Try another one.');
+      logLine('ERR photo: ' + (e && e.message));
+    });
+  }
+  function setView(v) {
+    state.view = v;
+    window.__mpsTab && window.__mpsTab(v);
+    render();
+  }
+
+  /* ---------- preview ---------- */
+  var current = null, renderTimer = 0;
+  function currentOpts() {
+    return { text: state.text, size: +state.size || 56, family: state.family, align: state.align, bold: state.bold, italic: state.italic, rotate: state.rotate, lineH: +state.lineH, margin: +state.margin };
+  }
+  function render() {
+    var L = state.view === 'photo' ? layoutPhoto() : layout(currentOpts());
+    var bits = toBits(L.canvas, +state.thr, false, false); // preview always un-flipped
+    var pc = $('prev'); pc.width = bits.w; pc.height = bits.rows;
+    var ctx = pc.getContext('2d'), id = ctx.createImageData(bits.w, bits.rows);
+    for (var i = 0; i < bits.black.length; i++) { var v = bits.black[i] ? 0 : 255, p = i * 4; id.data[p] = v; id.data[p + 1] = v; id.data[p + 2] = v; id.data[p + 3] = 255; }
+    ctx.putImageData(id, 0, 0);
+    current = { canvas: L.canvas, rows: bits.rows };
+    setT($('meta'), '{0} x {1} dots  |  about {2} mm long  |  48 mm wide', [bits.w, bits.rows, (bits.rows / 8).toFixed(0)]);
+    var w = $('warn'); w.hidden = !L.warn; w.textContent = L.warn; w.className = 'msg err';
+  }
+  function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 90); save(); }
+
+  /* ---------- Bluetooth ---------- */
+  var dev = null, chCmd = null, chNotify = null, chData = null, notifBuf = [], waiters = [], printing = false;
+
+  function setConnected(on, name) {
+    var p = $('pill'); if (on) setT(p, 'Connected: {0}', [name || T('printer')]); else setT(p, 'Printer juda nahi'); p.className = 'pill' + (on ? ' on' : '');
+    $('btnDisc').disabled = !on; setT($('btnConn'), on ? 'Dobara jodo' : 'Printer jodo');
+  }
+  function parseFrame(u8) {
+    if (u8.length < 6 || u8[0] !== 0x22 || u8[1] !== 0x21) return null;
+    var len = u8[4] | (u8[5] << 8);
+    return { cmd: u8[2], payload: u8.slice(6, 6 + len), raw: u8 };
+  }
+  function onNotify(e) {
+    var dv = e.target.value, u8 = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    logLine('<- ' + hex(u8, 28));
+    var f = parseFrame(u8); if (!f) return;
+    for (var i = 0; i < waiters.length; i++) {
+      if (waiters[i].cmd === f.cmd) { var w = waiters.splice(i, 1)[0]; clearTimeout(w.t); w.resolve(f); return; }
+    }
+    notifBuf.push(f);
+  }
+  function waitFor(cmd, ms) {
+    for (var i = 0; i < notifBuf.length; i++) if (notifBuf[i].cmd === cmd) return Promise.resolve(notifBuf.splice(i, 1)[0]);
+    return new Promise(function (resolve, reject) {
+      var w = { cmd: cmd, resolve: resolve };
+      w.t = setTimeout(function () { var k = waiters.indexOf(w); if (k >= 0) waiters.splice(k, 1); reject(new Error('timeout 0x' + cmd.toString(16))); }, ms);
+      waiters.push(w);
+    });
+  }
+
+  async function connect() {
+    if (!navigator.bluetooth) {
+      throw new Error(T('Bluetooth does not work in this browser. Open it in Chrome on Android.'));
+    }
+    var d = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [uuid(0xae30), uuid(0xaf30), uuid(0xae00), uuid(0xff00), uuid(0xffe0), uuid(0x18f0)]
+    });
+    logLine('device: ' + (d.name || '(naam nahi)') + '  id=' + d.id);
+    d.addEventListener('gattserverdisconnected', function () { logLine('Bluetooth alag ho gaya'); setConnected(false); chCmd = chNotify = chData = null; });
+    var server = await d.gatt.connect();
+    var svc = null, tried = [uuid(0xae30), uuid(0xaf30)];
+    for (var i = 0; i < tried.length && !svc; i++) { try { svc = await server.getPrimaryService(tried[i]); } catch (e) {} }
+    if (!svc) {
+      var all = []; try { all = await server.getPrimaryServices(); } catch (e) {}
+      logLine('services: ' + all.map(function (s) { return s.uuid; }).join(', '));
+      throw new Error(T('This printer has no AE30 service. Check the service list in the log.'));
+    }
+    chCmd = await svc.getCharacteristic(uuid(0xae01));
+    try { chNotify = await svc.getCharacteristic(uuid(0xae02)); await chNotify.startNotifications(); chNotify.addEventListener('characteristicvaluechanged', onNotify); } catch (e) { chNotify = null; logLine('AE02 notify nahi: ' + e.message); }
+    try { chData = await svc.getCharacteristic(uuid(0xae03)); } catch (e) { chData = null; }
+    dev = d; notifBuf = []; waiters = [];
+    logLine('AE01 ok, AE02 ' + (chNotify ? 'ok' : 'nahi') + ', AE03 ' + (chData ? 'ok' : 'nahi'));
+    setConnected(true, d.name);
+    return d;
+  }
+
+  async function writeChunked(ch, bytes, chunk, delay, onProg) {
+    var n = bytes.length;
+    for (var off = 0; off < n; off += chunk) {
+      var part = bytes.subarray(off, Math.min(n, off + chunk)), tries = 0;
+      for (;;) {
+        try {
+          if (ch.writeValueWithoutResponse) await ch.writeValueWithoutResponse(part); else await ch.writeValue(part);
+          break;
+        } catch (e) { if (++tries > 6) throw e; await sleep(30 * tries); }
+      }
+      if (delay) await sleep(delay);
+      if (onProg) onProg(Math.min(1, (off + chunk) / n));
+    }
+  }
+  function progress(f) { $('bar').style.width = Math.round(f * 100) + '%'; }
+
+  function padRows(bytes, rows) {
+    if (rows >= MIN_ROWS) return { bytes: bytes, rows: rows };
+    var o = new Uint8Array(MIN_ROWS * ROW_BYTES); o.set(bytes); return { bytes: o, rows: MIN_ROWS };
+  }
+
+  async function printMXW01(bytes, rows, o) {
+    var intensity = Math.round(o.dark * 2.55);
+    await writeChunked(chCmd, frame22(0xA2, [intensity]), 200, 0);
+    await writeChunked(chCmd, frame22(0xA1, [0x00]), 200, 0);
+    var st = await waitFor(0xA1, 3000);
+    var pl = st.payload;
+    if (pl.length > 6 && pl[6] !== 0) {
+      var code = pl.length > 7 ? pl[7] : 0;
+      var why = (code === 1 || code === 9) ? T('Out of paper') : code === 4 ? T('Printer is hot') : code === 8 ? T('Low battery') : T('Error {0}', [code]);
+      throw new Error(T('Printer not ready: {0}', [why]));
+    }
+    var pr = padRows(bytes, rows);
+    setStatus('Starting print…');
+    await writeChunked(chCmd, frame22(0xA9, [pr.rows & 255, pr.rows >> 8, 0x30, +o.mode]), 200, 0);
+    var ack = await waitFor(0xA9, 4000);
+    if (ack.payload.length && ack.payload[0] !== 0) throw new Error(T('The printer refused to print (A9 reply {0}). Try changing the mode byte under Advanced.', [ack.payload[0]]));
+    var target = chData || chCmd;
+    await writeChunked(target, pr.bytes, +o.chunk, +o.delay, progress);
+    await writeChunked(chCmd, frame22(0xAD, [0x00]), 200, 0);
+    setStatus('Data sent, waiting for the print…');
+    try { await waitFor(0xAA, 20000 + pr.rows * 25); } catch (e) { logLine('AA nahi aaya, lekin data bhej diya'); }
+  }
+
+  async function printClassic(bytes, rows, o) {
+    var energy = 8000 + Math.round(o.dark * 160);
+    var frames = [];
+    if (o.d0) frames.push(frame51(0xD0, [1], 0x01));
+    frames.push(frame51(0xA4, [0x32]));
+    frames.push(frame51(0xBD, [+o.speed]));
+    frames.push(frame51(0xAF, [energy & 255, energy >> 8]));
+    frames.push(frame51(0xBE, [0x01]));
+    frames.push(frame51(0xA9, [0x00]));
+    frames.push(frame51(0xA6, [0xAA, 0x55, 0x17, 0x38, 0x44, 0x5F, 0x5F, 0x5F, 0x44, 0x38, 0x2C]));
+    for (var r = 0; r < rows; r++) frames.push(frame51(0xA2, bytes.subarray(r * ROW_BYTES, (r + 1) * ROW_BYTES)));
+    frames.push(frame51(0xA6, [0xAA, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]));
+    var feed = Math.max(0, +o.feed);
+    frames.push(frame51(0xA1, [feed & 255, feed >> 8]));
+    frames.push(frame51(0xA3, [0x00]));
+    setStatus('Starting print…');
+    await writeChunked(chCmd, concat(frames), +o.chunk, +o.delay, progress);
+  }
+
+  function recordPrint(rows) {
+    try {
+      var st = JSON.parse(localStorage.getItem('mps_stats')) || {};
+      st.prints = (st.prints || 0) + 1; st.rows = (st.rows || 0) + rows; st.last = new Date().toISOString();
+      st.printer = (dev && dev.name) || st.printer || '';
+      localStorage.setItem('mps_stats', JSON.stringify(st));
+    } catch (e) {}
+  }
+  async function doPrint(canvas, isTest) {
+    if (printing) return;
+    if (!dev || !dev.gatt.connected || !chCmd) { setStatus('Connect the printer first.', true); return; }
+    printing = true; setButtons();
+    progress(0);
+    try {
+      var bits = toBits(canvas, +state.thr, state.flipBits, state.revRows);
+      logLine('print: ' + bits.rows + ' rows, ' + bits.bytes.length + ' bytes, protocol=' + state.proto);
+      var proto = state.proto;
+      if (proto === 'auto') {
+        if (chData && chNotify) {
+          try {
+            await writeChunked(chCmd, frame22(0xA1, [0x00]), 200, 0);
+            var probe = await waitFor(0xA1, 2500);
+            notifBuf.unshift(probe); proto = 'mxw01'; logLine('MXW01 jawab diya');
+          } catch (e) { proto = 'classic'; logLine('MXW01 jawab nahi, classic try kar rahe hain'); }
+        } else proto = 'classic';
+      }
+      if (proto === 'mxw01') await printMXW01(bits.bytes, bits.rows, state); else await printClassic(bits.bytes, bits.rows, state);
+      progress(1); setStatus('Done. Take the paper out.'); if (!isTest) recordPrint(bits.rows);
+    } catch (e) {
+      logLine('ERR ' + e.message); setStatus('Print failed: {0}', true, [e.message]);
+    } finally { printing = false; setButtons(); }
+  }
+
+  function testCanvas() {
+    var c = document.createElement('canvas'); c.width = PAPER_W; c.height = 220;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = '#000'; x.lineWidth = 4; x.strokeRect(2, 2, c.width - 4, c.height - 4);
+    x.beginPath(); x.moveTo(2, 2); x.lineTo(c.width - 2, c.height - 2); x.stroke();
+    x.fillStyle = '#000'; x.font = '700 64px sans-serif'; x.textBaseline = 'top'; x.fillText('F', 24, 20);
+    x.font = '700 28px sans-serif'; x.fillText('TEST  384 x 220', 120, 150);
+    x.fillRect(PAPER_W - 70, 24, 40, 40);
+    return c;
+  }
+
+  function setButtons() {
+    $('btnPrint').disabled = printing; $('btnTest').disabled = printing; $('btnConn').disabled = printing;
+  }
+
+  /* ---------- wire up UI ---------- */
+  function bindRange(id, key, labelId, num) {
+    var el = $(id), lab = labelId ? $(labelId) : null;
+    el.value = state[key]; if (lab) lab.textContent = state[key];
+    el.addEventListener('input', function () { state[key] = num ? +el.value : el.value; if (lab) lab.textContent = el.value; scheduleRender(); });
+  }
+  function bindPlain(id, key, num) {
+    var el = $(id); if (el.type === 'checkbox') { el.checked = !!state[key]; el.addEventListener('change', function () { state[key] = el.checked; save(); }); return; }
+    el.value = state[key]; el.addEventListener('change', function () { state[key] = num ? +el.value : el.value; save(); });
+  }
+
+  $('txt').value = state.text;
+  $('txt').addEventListener('input', function () { state.text = $('txt').value; scheduleRender(); });
+
+  function setSize(v, fromRange) {
+    v = Math.max(4, Math.round(+v || 4)); state.size = v;
+    if (!fromRange) $('sizeRange').value = Math.min(300, v);
+    $('sizeNum').value = v; scheduleRender();
+  }
+  $('sizeRange').value = Math.min(300, state.size); $('sizeNum').value = state.size;
+  $('sizeRange').addEventListener('input', function () { setSize($('sizeRange').value, true); });
+  $('sizeNum').addEventListener('input', function () { if ($('sizeNum').value !== '') { state.size = Math.max(4, Math.round(+$('sizeNum').value)); $('sizeRange').value = Math.min(300, state.size); scheduleRender(); } });
+  [24, 48, 96, 160, 240, 400, 700].forEach(function (n) {
+    var b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.addEventListener('click', function () { setSize(n); }); $('presets').appendChild(b);
+  });
+
+  $('family').value = state.family; $('family').addEventListener('change', function () { state.family = $('family').value; scheduleRender(); });
+  $('rotate').value = state.rotate; $('rotate').addEventListener('change', function () { state.rotate = $('rotate').value; scheduleRender(); });
+  bindRange('lineH', 'lineH', 'lineHv', true); bindRange('margin', 'margin', 'marginv', true); bindRange('thr', 'thr', 'thrv', true);
+  bindRange('dark', 'dark', 'darkv', true);
+
+  Array.prototype.forEach.call($('align').children, function (b) {
+    b.setAttribute('aria-pressed', String(b.dataset.v === state.align));
+    b.addEventListener('click', function () { state.align = b.dataset.v; Array.prototype.forEach.call($('align').children, function (o) { o.setAttribute('aria-pressed', String(o === b)); }); scheduleRender(); });
+  });
+  ['bold', 'italic'].forEach(function (k) {
+    var b = $(k); b.setAttribute('aria-pressed', String(!!state[k]));
+    b.addEventListener('click', function () { state[k] = !state[k]; b.setAttribute('aria-pressed', String(state[k])); scheduleRender(); });
+  });
+
+  bindPlain('proto', 'proto'); bindPlain('chunk', 'chunk'); bindPlain('delay', 'delay'); bindPlain('mode', 'mode');
+  bindPlain('feed', 'feed', true); bindPlain('speed', 'speed', true);
+  bindPlain('flipBits', 'flipBits'); bindPlain('revRows', 'revRows'); bindPlain('d0', 'd0');
+
+  $('btnConn').addEventListener('click', async function () {
+    $('btMsg').className = 'msg'; setT($('btMsg'), 'Connecting…');
+    try { var d = await connect(); setT($('btMsg'), 'Connected: {0}. Now tap "Print".', [d.name || T('printer')]); setStatus('Printer is ready.'); }
+    catch (e) {
+      logLine('ERR ' + e.message);
+      var m = e.name === 'NotFoundError' ? 'No printer was chosen.' : e.message;
+      if (e.name === 'SecurityError' || /permissions policy|not allowed/i.test(e.message)) m = 'Bluetooth is blocked here. Open the app from your home screen or in Chrome to print.';
+      $('btMsg').className = 'msg err'; setT($('btMsg'), m);
+    }
+  });
+  $('btnDisc').addEventListener('click', function () { try { if (dev && dev.gatt.connected) dev.gatt.disconnect(); } catch (e) {} setConnected(false); });
+  $('btnPrint').addEventListener('click', function () { if (current) doPrint(current.canvas); });
+  $('btnTest').addEventListener('click', function () { doPrint(testCanvas(), true); });
+  $('btnImg').addEventListener('click', function () {
+    var box = $('saveBox'), img = $('saveImg'), pc = $('prev');
+    img.src = pc.toDataURL('image/png'); box.hidden = false; box.scrollIntoView({ block: 'nearest' });
+  });
+
+  function setTab(t) {
+    var v = t === 'photo' ? 'photo' : (t === 'text' || t === 'style') ? 'text' : state.view, changed = v !== state.view;
+    state.view = v;
+    $('textPanel').hidden = t !== 'text'; $('stylePanel').hidden = t !== 'style'; $('photoPanel').hidden = t !== 'photo'; $('printerPanel').hidden = t !== 'printer';
+    $('modeText').setAttribute('aria-pressed', String(v === 'text')); $('modePhoto').setAttribute('aria-pressed', String(v === 'photo'));
+    Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === t)); });
+    if (changed) render();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
+  window.__mpsTab = setTab;
+  window.addEventListener('mps-lang', function () { render(); });
+  $('modeText').addEventListener('click', function () { setView('text'); });
+  $('modePhoto').addEventListener('click', function () { setView('photo'); });
+  $('btnGallery').addEventListener('click', function () { $('fileGallery').click(); });
+  $('btnCamera').addEventListener('click', function () { $('fileCamera').click(); });
+  ['fileGallery', 'fileCamera'].forEach(function (id) {
+    $(id).addEventListener('change', function () { var f = $(id).files && $(id).files[0]; loadPhoto(f); $(id).value = ''; });
+  });
+  bindRange('pBright', 'pBright', 'pBrightv', true); bindRange('pContrast', 'pContrast', 'pContrastv', true);
+  bindRange('pSharp', 'pSharp', 'pSharpv', true);
+  $('pStyle').value = state.pStyle; $('pStyle').addEventListener('change', function () { state.pStyle = $('pStyle').value; scheduleRender(); });
+  $('pEnh').checked = !!state.pEnh; $('pEnh').addEventListener('change', function () { state.pEnh = $('pEnh').checked; scheduleRender(); });
+  $('pDither').value = state.pDither; $('pDither').addEventListener('change', function () { state.pDither = $('pDither').value; scheduleRender(); });
+  $('pRot').addEventListener('click', function () { state.pRot = (((+state.pRot) + 90) % 360); render(); save(); });
+
+  if (!navigator.bluetooth) { $('btMsg').className = 'msg err'; setT($('btMsg'), 'Is browser mein Bluetooth nahi hai. Preview aur image kaam karenge, print ke liye Android Chrome mein kholein.'); }
+
+  window.__mps = { crc8: crc8, frame22: frame22, frame51: frame51, toBits: toBits, layout: layout, render: render, state: state, hex: hex };
+  setConnected(false);
+  render();
+})();
+</script>
+
+<script>
+/* welcome + optional Google sign in (only stores name/photo on this phone) */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  var user = null; try { user = JSON.parse(get('mps_user')); } catch (e) {}
+  function msg(k, a) { var m = $('wlMsg'); m.hidden = !k; if (k) setT(m, k, a); else { m._k = null; m.textContent = ''; } }
+  function chip() {
+    var c = $('userChip'); c.hidden = false; c.textContent = '';
+    if (!user) { c.textContent = (get('mps_name') || T('Profile')); c.title = T('Profile'); return; }
+    if (user) {
+      if (user.picture) { var im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = user.picture; c.appendChild(im); }
+      c.appendChild(document.createTextNode(' ' + (user.name || 'Account').split(' ')[0])); c.title = T('Profile');
+    }
+  }
+  function showWelcome() { $('welcome').hidden = false; msg(''); $('gSetup').hidden = true; }
+  function enter() { $('welcome').hidden = true; chip(); if (!$('profilePage').hidden) renderProfile(); }
+  function decode(jwt) {
+    var p = jwt.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '=';
+    return JSON.parse(decodeURIComponent(escape(atob(p))));
+  }
+  function onCred(r) {
+    try { var d = decode(r.credential); user = { name: d.name || d.given_name || '', picture: d.picture || '', email: d.email || '' }; set('mps_user', JSON.stringify(user)); set('mps_welcomed', '1'); enter(); }
+    catch (e) { msg('Sign in failed. Please try again.'); }
+  }
+  function loadGsi(cb, err) {
+    if (window.google && google.accounts && google.accounts.id) return cb();
+    var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = cb; sc.onerror = err; document.head.appendChild(sc);
+  }
+  function startGoogle() {
+    var cid = get('mps_gcid');
+    if (!cid) { $('gSetup').hidden = false; msg(''); return; }
+    if (navigator.onLine === false) { msg('Google sign in needs internet.'); return; }
+    msg('Opening Google…');
+    loadGsi(function () {
+      try {
+        google.accounts.id.initialize({ client_id: cid, callback: onCred });
+        $('gHost').textContent = ''; google.accounts.id.renderButton($('gHost'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', width: 280 });
+        $('btnGoogle').hidden = true; msg('Use the Google button above to sign in.');
+        google.accounts.id.prompt();
+      } catch (e) { msg('Could not start Google sign in. Check the Client ID.'); }
+    }, function () { msg('Could not reach Google. Check your internet.'); });
+  }
+  $('btnGoogle').addEventListener('click', startGoogle);
+  $('gSave').addEventListener('click', function () {
+    var v = $('gCid').value.trim();
+    if (!/\.apps\.googleusercontent\.com$/.test(v)) { msg('This does not look like a Client ID. It should end with .apps.googleusercontent.com'); return; }
+    set('mps_gcid', v); $('gSetup').hidden = true; msg(''); startGoogle();
+  });
+  $('btnGuest').addEventListener('click', function () { set('mps_welcomed', '1'); enter(); });
+  /* ---- separate profile screen ---- */
+  var PAGES = { home: ['pfHome', 'Profile'], lang: ['pfLang', 'Language'], how: ['pfHow', 'How to use'], faq: ['pfFaq', 'Questions & answers'], set: ['pfSet', 'Settings'], about: ['pfAbout', 'About this app'] };
+  var cur = null;
+  var PA_MONTHS = ['ਜਨਵਰੀ', 'ਫ਼ਰਵਰੀ', 'ਮਾਰਚ', 'ਅਪ੍ਰੈਲ', 'ਮਈ', 'ਜੂਨ', 'ਜੁਲਾਈ', 'ਅਗਸਤ', 'ਸਤੰਬਰ', 'ਅਕਤੂਬਰ', 'ਨਵੰਬਰ', 'ਦਸੰਬਰ'];
+  function fmtLast(iso) {
+    try {
+      var d = new Date(iso);
+      if (getLang() === 'pa') { var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2); return d.getDate() + ' ' + PA_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ', ' + (h % 12 || 12) + ':' + m + (h < 12 ? ' ਸਵੇਰੇ' : ' ਸ਼ਾਮ'); }
+      return d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    } catch (e) { return String(iso); }
+  }
+  function stats() { var st = {}; try { st = JSON.parse(get('mps_stats')) || {}; } catch (e) {} return st; }
+  function renderProfile() {
+    var nm = user ? (user.name || 'Account') : (get('mps_name') || T('Guest'));
+    $('pfName').textContent = nm;
+    if (user) $('pfSub').textContent = user.email || ''; else setT($('pfSub'), 'Not signed in');
+    var av = $('pfAv'); av.textContent = '';
+    if (user && user.picture) { var im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = user.picture; av.appendChild(im); }
+    else av.textContent = (nm.trim().charAt(0) || '?').toUpperCase();
+    $('pfSignIn').hidden = !!user; $('pfSignOut').hidden = !user;
+    var st = stats(), rows = st.rows || 0, mm = Math.round(rows / 8);
+    $('stPrints').textContent = st.prints || 0;
+    $('stLen').textContent = mm >= 1000 ? ((mm / 1000).toFixed(2) + ' m') : (mm + ' mm');
+    setT($('pfLastLine'), 'Last print: {0}', [st.last ? fmtLast(st.last) : T('Never')]);
+    $('pfPrinterVal').textContent = st.printer || '-';
+    $('pfLangVal').textContent = getLang() === 'pa' ? 'ਪੰਜਾਬੀ' : 'English';
+    $('pfGuestName').hidden = !!user; $('pfNameIn').value = get('mps_name') || ''; $('gCid2').value = get('mps_gcid') || '';
+  }
+  function showPage(n) {
+    cur = n; Object.keys(PAGES).forEach(function (k) { $(PAGES[k][0]).hidden = k !== n; });
+    setT($('pfTitle'), PAGES[n][1]); $('profilePage').scrollTop = 0; renderProfile();
+  }
+  function openProfile() { renderProfile(); $('profilePage').hidden = false; try { history.pushState({ pf: 'home' }, ''); } catch (e) {} showPage('home'); }
+  function go(n) { try { history.pushState({ pf: n }, ''); } catch (e) {} showPage(n); }
+  function closeProfile() { $('profilePage').hidden = true; cur = null; }
+  var quiet = false;
+  function closeUI() { closeProfile(); try { if (history.state && history.state.pf === 'home') { quiet = true; history.back(); } } catch (e) {} }
+  window.addEventListener('popstate', function (e) { if (quiet) { quiet = false; return; } if ($('profilePage').hidden) return; var st = e.state; if (st && st.pf) showPage(st.pf); else closeProfile(); });
+  $('pfBack').addEventListener('click', function () { if (cur === 'home') closeUI(); else { try { history.back(); } catch (e) { showPage('home'); } } });
+  $('userChip').addEventListener('click', openProfile);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+    b.addEventListener('click', function () {
+      var g = b.getAttribute('data-go');
+      if (g === 'printer') { closeUI(); if (window.__mpsTab) window.__mpsTab('printer'); } else go(g);
+    });
+  });
+  window.addEventListener('mps-lang', function () { chip(); if (!$('profilePage').hidden) renderProfile(); });
+  $('pfNameIn').addEventListener('input', function () { set('mps_name', $('pfNameIn').value.trim() || null); $('pfName').textContent = $('pfNameIn').value.trim() || T('Guest'); chip(); });
+  $('pfSignIn').addEventListener('click', function () { closeUI(); set('mps_welcomed', null); $('btnGoogle').hidden = false; $('gHost').textContent = ''; showWelcome(); });
+  $('pfSignOut').addEventListener('click', function () { user = null; set('mps_user', null); chip(); renderProfile(); });
+  $('gCidSave').addEventListener('click', function () {
+    var v = $('gCid2').value.trim(), m = $('gCidMsg');
+    if (v && !/\.apps\.googleusercontent\.com$/.test(v)) { setT(m, 'This does not look like a Client ID. It should end with .apps.googleusercontent.com'); return; }
+    set('mps_gcid', v || null); setT(m, 'Saved.');
+  });
+  $('stClear').addEventListener('click', function () { if (confirm(T('Clear the print counts?'))) { set('mps_stats', null); renderProfile(); } });
+  $('stReset').addEventListener('click', function () { if (confirm(T('Reset text, size and style settings? Your sign in and print counts are kept.'))) { set('mini-print-studio-v1', null); location.reload(); } });
+  window.__mpsAuth = { onCred: onCred, open: openProfile };
+  if (get('mps_welcomed') || user) { chip(); } else { showWelcome(); }
+  applyLang();
+})();
+</script>
+
+
+<script>try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js")}catch(e){}</script>
+</body></html>
