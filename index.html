@@ -203,7 +203,12 @@
   #dock button { border: 0; background: transparent; color: var(--body-muted); border-radius: 18px; min-height: 56px; padding: 6px 2px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 0.76rem; font-weight: 600; }
   #dock button svg { width: 22px; height: 22px; }
   #dock button:hover { color: var(--body-ink); border: 0; }
-  #dock button[aria-pressed="true"] { background: var(--body-ink); color: var(--body2); }
+  #dock button { position: relative; z-index: 1; transition: color .2s ease .1s; }
+  #dock button[aria-pressed="true"] { background: transparent; color: var(--body2); }
+  #dockPill { position: absolute; top: 6px; bottom: 6px; left: 0; width: 0; border-radius: 18px; background: var(--body-ink); z-index: 0; pointer-events: none; }
+  #dockPill.comet { box-shadow: 0 0 22px 2px color-mix(in srgb, var(--led-on) 65%, transparent); }
+  #dockPill.comet[data-dir="r"] { background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--led-on) 55%, transparent) 38%, var(--body-ink) 100%); }
+  #dockPill.comet[data-dir="l"] { background: linear-gradient(270deg, transparent 0%, color-mix(in srgb, var(--led-on) 55%, transparent) 38%, var(--body-ink) 100%); }
   #dock button:focus-visible { outline-color: var(--body-ink); }
 
   /* profile + about */
@@ -312,6 +317,7 @@
 </script>
 
 <nav id="dock" aria-label="Menu">
+  <i id="dockPill" aria-hidden="true"></i>
   <button type="button" data-tab="text" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 9.5 5 15 18M6.2 13.5h6.6M17 18v-8M17 10c1.2-1 3-1 4 0"/></svg>Text</button>
   <button type="button" data-tab="style" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Style</button>
   <button type="button" data-tab="photo" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>Photo</button>
@@ -1250,12 +1256,34 @@ Hello Cobeisi</textarea>
     img.src = pc.toDataURL('image/png'); box.hidden = false; box.scrollIntoView({ block: 'nearest' });
   });
 
+  /* Glow Trail: a comet of light streaks from the old tab to the new one */
+  var pill = $('dockPill'), pillX = -1, pillW = 0, pillTimers = [];
+  function movePill(btn, animate) {
+    if (!btn) return;
+    var x = btn.offsetLeft, w = btn.offsetWidth; if (!w) return;
+    pillTimers.forEach(clearTimeout); pillTimers = [];
+    var still = !animate || pillX < 0 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || x === pillX;
+    if (still) { pill.style.transition = 'none'; pill.classList.remove('comet'); pill.style.left = x + 'px'; pill.style.width = w + 'px'; pillX = x; pillW = w; return; }
+    var l = Math.min(pillX, x), r = Math.max(pillX + pillW, x + w);
+    pill.dataset.dir = x > pillX ? 'r' : 'l'; pill.classList.add('comet');
+    pill.style.transition = 'left .15s ease-out, width .15s ease-out'; pill.style.left = l + 'px'; pill.style.width = (r - l) + 'px';
+    pillTimers.push(setTimeout(function () {
+      pill.style.transition = 'left .28s cubic-bezier(.2,.9,.2,1), width .28s cubic-bezier(.2,.9,.2,1)'; pill.style.left = x + 'px'; pill.style.width = w + 'px';
+    }, 150));
+    pillTimers.push(setTimeout(function () { pill.classList.remove('comet'); }, 440));
+    pillX = x; pillW = w;
+  }
+  function placePill() { var a = document.querySelector('#dock button[aria-pressed="true"]'); pillX = -1; movePill(a, false); }
+  window.addEventListener('resize', placePill); window.addEventListener('mps-lang', placePill);
+  setTimeout(placePill, 0); if (document.fonts && document.fonts.ready) document.fonts.ready.then(placePill);
   function setTab(t) {
     var v = t === 'photo' ? 'photo' : (t === 'text' || t === 'style') ? 'text' : state.view, changed = v !== state.view;
     state.view = v;
     $('textPanel').hidden = t !== 'text'; $('stylePanel').hidden = t !== 'style'; $('photoPanel').hidden = t !== 'photo'; $('printerPanel').hidden = t !== 'printer';
     $('modeText').setAttribute('aria-pressed', String(v === 'text')); $('modePhoto').setAttribute('aria-pressed', String(v === 'photo'));
-    Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === t)); });
+    var act = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) { var on = b.getAttribute('data-tab') === t; b.setAttribute('aria-pressed', String(on)); if (on) act = b; });
+    movePill(act, true);
     if (changed) render();
   }
   Array.prototype.forEach.call(document.querySelectorAll('#dock button'), function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); }); });
